@@ -3,6 +3,11 @@
 #define MS_TEST_SOURCE "ms_act.c"
 #endif
 #include MS_TEST_SOURCE
+#ifdef MS_RECOVERY_POLICY          /* a source from before beta.7 (its ms.h), whose clock also ran the combo delay */
+#define CLOCK_TICK recovery_clock
+#else
+#define CLOCK_TICK clock_tick
+#endif
 uint32_t g_main_base=0x200000;
 void logf(const char *fmt,...) {(void)fmt;}
 void __aeabi_memclr4(void *p,uint32_t n) {volatile uint8_t *q=p;while(n--)*q++=0;}
@@ -31,12 +36,11 @@ void test_feedback_act(uint8_t *p)
 {
     /* The native local input path precedes the action handler; remote hunters
      * only run the action. Keep the original local clock update in this test. */
-    if (FIELD(uint8_t,p,0x13cc)&1) recovery_clock(p,ms_of(p));
+    if (FIELD(uint8_t,p,0x13cc)&1) CLOCK_TICK(p,ms_of(p));
     ms_act(p);
 }
 
 unsigned test_feedback_clock(uint8_t *p) {return (unsigned)(ms_of(p)->action_clock*100+.5f);}
-unsigned test_feedback_pending(uint8_t *p) {return ms_of(p)->recovery_end>0;}
 void test_feedback_stamp(uint8_t *p,unsigned stamp)
 {
     struct ms_state *s=ms_of(p);s->fired=stamp;s->gauge=(int32_t)stamp;

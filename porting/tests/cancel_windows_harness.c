@@ -17,8 +17,8 @@ unsigned fixture_setup(uint8_t *p,unsigned action,unsigned step,unsigned loops)
 }
 unsigned fixture_time(uint8_t *p,unsigned rule,unsigned spec)
 {
-    return rule<sizeof window_rules/sizeof *window_rules && spec<4?
-        (unsigned)time_passed(p,&state,&window_rules[rule].time[spec]):99;
+    if(rule>=sizeof window_rules/sizeof *window_rules || spec>4)return 99;   /* spec 4: the exit time */
+    return (unsigned)time_passed(p,&state,spec<4?&window_rules[rule].time[spec]:&window_rules[rule].exit);
 }
 void fixture_remove(void) {state.p=0;}
 void fixture_clock(unsigned hundredths) {state.action_clock=(float)hundredths*0.01f;}
