@@ -141,6 +141,7 @@ def main() -> None:
         pngs.append(ui[start:at])
         cursor = at
     save(OUT / "ui/mhf_90c_04.png", pngs[4])
+    save(OUT / "ui/mhf_90c_20.bin", parts(ui)[20])   # the HUD sprite / animation bank (mshud.py)
     if before != {str(p.relative_to(ROOT)): sha(p) for p in inputs}:
         raise RuntimeError("Source files changed during extraction")
     manifest = {"converter_revision": REV, "source_sha256": before,

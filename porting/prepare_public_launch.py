@@ -58,7 +58,7 @@ def main():
         rel=p.relative_to(repo);baseline=old/'repo'/rel
         if baseline.exists() and baseline.read_bytes()==p.read_bytes():continue
         text=p.read_text(encoding='utf-8').replace('\r\n','\n')
-        assert not re.search(r'C:[/\\]Users[/\\]thesu|gh[pousr]_[A-Za-z0-9]{20,}',text),rel
+        assert not re.search(r'C:[/\\]Users[/\\][^/\\]+|gh[pousr]_[A-Za-z0-9]{20,}',text),rel
         changed.append({'path':rel.as_posix(),'mode':'100644','type':'blob','content':text})
     mod_zip=ready/('Magnet-Spike-'+VERSION+'.zip')
     items=[('Magnet-Spike/'+p.relative_to(payload).as_posix(),p) for p in payload.rglob('*') if p.is_file()]
