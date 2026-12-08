@@ -5,12 +5,12 @@ An unofficial fan mod that adds two Monster Hunter Frontier weapons to **Monster
 
 - **Magnet Spike**: its own smithy category with 136 weapon families, Cutting and Impact forms, Magnetise and the
   Magnetic Pin.
-- **Tonfa** (new in v0.2.0-beta.1): the Frontier Tonfa with its Extreme-style move set, its own smithy category and
+- **Tonfa** (new in v0.3.0-beta.1): the Frontier Tonfa with its Extreme-style move set, its own smithy category and
   124 weapon families.
 
 Both weapons ship together in one mod folder, `Magnet-Spike`.
 
-**Latest release: v0.2.0-beta.1.** Download `Magnet-Spike-Tonfa-v0.2.0-beta.1.zip` from the Releases page.
+**Latest release: v0.3.0-beta.1.** Download `Magnet-Spike-Tonfa-v0.3.0-beta.1.zip` from the Releases page.
 If you downloaded v0.2.0-beta.1 before the camera fix (see the release notes), download it again and replace
 the folder: the earlier zip did not let you turn the camera during Tonfa attacks.
 
