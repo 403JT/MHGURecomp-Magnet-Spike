@@ -2,6 +2,14 @@
 import hashlib,json,os,re,sys
 from prepare_frontier import HERE,ROOT,CONVERTER
 
+def buffer_lead(c,e):
+    """an earlier exit (mode 1) takes presses as long before it as MHF takes them before its own window (frames; MHF
+    mostly takes none before it, as GU's rolls)"""
+    buf,go=c['buf'][0],c['go'][0]
+    if e[0]!=1 or buf[0]!=go[0] or buf[1]!=0 or go[1]!=0:return 0
+    return max(0,min(e[2],go[3]-buf[3]))
+
+
 def generate():
     os.environ['GU_ROMFS']=str(ROOT/'MHGURecomp.0.14.0/Windows-MHGURecomp/data/romfs')
     ms=CONVERTER/'weapons/magnet_spike'
@@ -35,12 +43,15 @@ def generate():
         if any(q[2]>0 for c in cs for q in c['buf']+c['go']):raise RuntimeError('Level-qualified cancels require a separate traced binding')
         if any(c['buf'][1]!=c['go'][1] for c in cs):raise RuntimeError('Independent close times require a separately traced native input filter')
         if a not in starts:
-            starts[a]=len(rules);rules.extend(c['buf']+c['go'] for c in cs)
-        tables.append((a,t['table'],starts[a],t['step'],len(cs),len(t['rows']),len(rows),t.get('recovery',0)))
+            starts[a]=len(rules);rules.extend((c['buf']+c['go'],e,buffer_lead(c,e)) for c,e in zip(cs,t['exits'],strict=True))
+        tables.append((a,t['table'],starts[a],t['step'],len(cs),len(t['rows']),len(rows)))
         rows.extend(t['rows'])
+    if any(not 0<=e[2]<=255 for _,e,_ in rules):raise RuntimeError('Exit delay does not fit its field')
+    braces=lambda q:'{'+','.join(map(str,q))+'}'
     out=['/* Generated locally from source timing rules; do not publish. */',
          'static const struct window_rule window_rules[] = {']
-    out+=['    {{'+','.join('{'+','.join(map(str,q))+'}' for q in rule)+'}},' for rule in rules]
+    out+=['    {{'+','.join(map(braces,times))+'},'+braces(e[1])+','+str(e[0])+','+str(e[2])+','+str(lead)+'},'
+          for times,e,lead in rules]
     out+=['};','static const struct window_table window_tables[] = {']
     out+=['    {'+','.join(map(str,t))+'},' for t in tables]
     out+=['};','static const unsigned char window_rows[] = {'+','.join(map(str,rows))+'};']
@@ -49,7 +60,11 @@ def generate():
             'native_rows':len(rows),'source_sha256':hashlib.sha256(source).hexdigest(),
             'generated_sha256':hashlib.sha256(target.read_bytes()).hexdigest(),'command_archives':files,
             'native_sites':{'range':0x281388},
-            'scope':'Source loop-specific charge timing plus explicit GU combo-end recovery; equal raw buffer/transition close times required',
+            'exit_delays':{'roll':msbuild.EXIT_ROLL,'chain':msbuild.EXIT_CHAIN,'walk':msbuild.EXIT_WALK},
+            'exit_rules':{'earlier_rolls_and_follow_ups':sum(e[0]==1 for _,e,_ in rules),
+                          'late_walks':sum(e[0]==2 for _,e,_ in rules),
+                          'early_exits_that_keep_an_input_lead':sum(lead>0 for _,_,lead in rules)},
+            'scope':'Source loop-specific charge timing plus the beta.7 exit rules; equal raw buffer/transition close times required',
             'input_ids_preserved':True,'table_indices_preserved':True}
     (HERE/'cancel-window-build.json').write_text(json.dumps(status,indent=2)+'\n',encoding='utf-8')
     return status

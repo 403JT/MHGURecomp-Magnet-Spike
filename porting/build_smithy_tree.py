@@ -78,6 +78,10 @@ def generate(models=False):
     for key,(rows,_) in tables.items():text.append(f'#define MS_TREE_{key.upper()}_COUNT {len(rows)}u')
     text += [f'#define MS_TREE_MODEL_COUNT {len(source_models)}u',
         'static const uint8_t ms_tree_models[MS_TREE_BASE_COUNT] = {'+','.join(map(str,mapping))+'};',
+        '#ifdef MS_BALANCE',
+        'static const uint8_t ms_tree_rarity[MS_TREE_BASE_COUNT] = {'
+        +','.join(str(r[11]+1) for r in tables['base'][0])+'};',
+        '#endif',
         'static const uint32_t ms_tree_model_hashes[MS_TREE_MODEL_COUNT] = {']
     for n in range(1,len(source_models)+1):
         path=f'weapon\\w05\\mbg{n:03d}\\mbg{n:03d}'
