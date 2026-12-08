@@ -10,7 +10,7 @@ An unofficial fan mod that adds two Monster Hunter Frontier weapons to **Monster
 
 Both weapons ship together in one mod folder, `Magnet-Spike`.
 
-**Latest release: v0.3.0-beta.1.** Download `Magnet-Spike-Tonfa-v0.2.0-beta.1.zip` from the Releases page.
+**Latest release: v0.2.0-beta.1.** Download `Magnet-Spike-Tonfa-v0.2.0-beta.1.zip` from the Releases page.
 If you downloaded v0.2.0-beta.1 before the camera fix (see the release notes), download it again and replace
 the folder: the earlier zip did not let you turn the camera during Tonfa attacks.
 
@@ -28,10 +28,86 @@ need no recrafting and your save is not changed by the update.
 backup, or equip a vanilla weapon, clear saved equipment sets, sell all Magnet Spikes and Tonfas and save *before*
 removing the mod. See [INSTALL.md](INSTALL.md).
 
+## Magnet Spike
+
+A heavy Frontier weapon with two forms that uses magnetism to pull you to a marked monster or push you away from
+it.
+
+- **Cutting form** deals cutting damage with fast vertical and horizontal chains. **Impact form** deals impact
+  damage and builds stun (KO). `Minus` switches forms; sheathing returns you to Cutting.
+- **Magnetic Marker:** hold `ZR` to aim with an Insect Glaive-style cursor and shoot a marker onto a large monster.
+  **Attraction** (14-40 m) flies you to it and **Repulsion** (under 14 m) pushes you away; each costs stamina and one
+  bar of the movement gauge.
+- **Magnetic Pin:** with two or more bars, leap onto a large monster to restrain it, tap `X` / `A` to fill the
+  gauge, and the Pin Finisher fires automatically.
+- **Magnetise:** attacks charge each form's Magnetise gauge separately. When the current form's gauge is full,
+  `R+Minus` boosts that form's attacks for about 80 seconds, and some attacks (such as the Finishing Slash) add an
+  extra hit.
+- **HUD:** Frontier's own Magnet Spike HUD under the sharpness bar: the five-bar movement gauge, the attract /
+  repel horseshoe (blue = Repulsion possible, red = Attraction possible), form icons that show the Magnetise
+  state, and the Pin struggle bar.
+
+**Drawing, movement and switching**
+
+| Action | Input (Switch labels) |
+|---|---|
+| Draw / moving draw attack (Cutting) | `X` / move + `X` while sheathed |
+| Draw into Impact Guard | hold `R`, press `X+A` while sheathed |
+| Sheathe | `Y` while drawn, outside a combo |
+| Roll / sprinting roll while sheathed | `B` / hold `R` + move, then `B` |
+| Switch Cutting / Impact | `Minus` from drawn neutral |
+| Transform attack | `Minus` during a horizontal attack's follow-up window |
+| Aerial attack | `X` during a jump |
+
+**Cutting form**
+
+| Action | Input |
+|---|---|
+| Vertical route | `X` -> `X` -> `X` (Vertical 1, Upslash, Vertical 2) |
+| Horizontal route | `A` -> `A` -> `A` |
+| Finishing Slash | `X+A` after Vertical 2 or Horizontal 3 |
+| Magnetic Double Slash | `R+X` |
+| Magnetic Assault (leap) | `R+X+A` from neutral |
+| Retreat Slash | `R+B` |
+| Magnetic Evasion | `R+Y` or `R+A`, then `X` for the Evasion Upslash |
+| Timed Guard Counter | hold `R`, press `ZR` just before a hit (`X` or `X+A` follow-ups) |
+
+**Impact form**
+
+| Action | Input |
+|---|---|
+| Down Swipe / Suplex | `X` / `X+A` from neutral |
+| Triple Strike / Charged Strike | standing `A` -> `A` -> `A` (hold the third `A`, release at the charge flash) |
+| Walking overhead / horizontal chain | walking `A` -> `A` -> `A` -> `X+A` -> `X+A` |
+| Magnetic Double Swipe / Magnetic Assault | `R+X` / `R+X+A` |
+| Magnetic Evasion and Magnetic Shock | `R+Y`, `R+A` or `R+B`, then `X` or `A` |
+| Timed Guard and Guard Assault | hold `R`, press `ZR` before a hit (`X` or `X+A` follow-up) |
+
+**Magnet moves (either form)**
+
+| Action | Input |
+|---|---|
+| Aim | hold `ZR` (without `R`), aim with the right stick |
+| Magnetic Marker shot | `ZR+A` aimed at a large monster |
+| Attraction / Repulsion (1 bar each) | `ZR+X` (14-40 m) / `ZR+B` (under 14 m) |
+| Attraction follow-up / cancel | `X` during the approach (Cutting: Falling Downslash; Impact: Falling Swings) / `B` |
+| Magnetic Pin and Pin Finisher (2+ bars) | `R+X`, release `X` but keep `R` held, press `X+A` in the follow-up window, land the leap, then tap `X` / `A` |
+| Magnetise | `R+Minus` when the current form's Magnetise gauge is full |
+
+**Magnet Spike smithy and balance**
+
+- Its own **Magnet Spike** category on page 3 of Forge Weapons, with 136 weapon families in upgrade trees laid out
+  like the Great Sword's.
+- Raw attack is 95-106 % of the matching Great Sword at each rarity and element is 90 %, so it keeps the same
+  standing from Low Rank to G Rank.
+- Damage sits at the lower end of MHGU's melee weapons: normal combos measured about 43.5-45 damage per second in
+  game, against an average of 48.5 for the other melee weapons played well. You can roll, attack again or walk
+  out of moves about as soon as with the other weapons.
+
 ## The Tonfa
 
 A fast, blunt weapon with a pair of pile-bunker tonfas, ported from Frontier with its moves, effects and sounds.
-SWITCH CONTROLLER
+
 | Action | Input (Switch labels) |
 |---|---|
 | Combos | `X` / `A` chains |
@@ -66,7 +142,7 @@ Full controls for both weapons: [CONTROLS.md](CONTROLS.md).
 
 - **80 Tonfa families are not in this version.** 49 of them need Frontier's second weapon animation set, and 31
   can only be reached by upgrading from those. They will return in a later update, in their original places.
-- **Multiplayer is untested.** Known gaps: Short / Long mode can go out of sync after an area change or a late
+- **Multiplayer is untested** for both weapons. Known Tonfa gaps: Short / Long mode can go out of sync after an area change or a late
   join, the Combo / EX gauges are not shared, and other players do not see your Ryuki burst or Kaihou boom. Everyone
   in a hunt needs the same mod version.
 - The Tonfa's Unsheathed Dash (and the dash attacks, dash jump and dash sheathe) is switched off in this version.
