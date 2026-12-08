@@ -3,14 +3,21 @@
  * loop-qualified ends. Only generated scoped
  * tables use these hooks; all other calls retain the original GU implementation.
  * Native 281388 callers: 2ea984 input range, 2eb298 transition range.
- * R8 is command row index. Source buffer/go close times must be identical. */
+ * R8 is command row index. Source buffer/go close times must be identical.
+ *
+ * beta.7 exit rules (msbuild.py exit_rule; notes/mechanics.md "Exit windows"):
+ * `delay` 60-Hz frames of action clock after `exit` (the move's last hit),
+ * mode 1 also opens the cancel then (roll and follow-ups no later than other
+ * weapons; presses are taken `lead` frames before, as MHF's own lead), mode 2
+ * opens it only once MHF's own window has also passed (the walk). MHF's close
+ * times are unchanged. */
 #include "ms.h"
 struct window_time { uint16_t step; uint8_t kind; int8_t cond; uint16_t frame,loop; };
-struct window_rule { struct window_time time[4]; };
-struct window_table { uint16_t action,table,first; uint8_t step,nrules,nrows; uint16_t row_first; uint8_t recovery; };
+struct window_rule { struct window_time time[4],exit; uint8_t mode,delay,lead; };
+struct window_table { uint16_t action,table,first; uint8_t step,nrules,nrows; uint16_t row_first; };
 #include "cancel_windows.inc"
 struct window_owner { uint8_t *p; uint16_t action,log_loop; int log_bucket,log_step; uint32_t passed[4],log_bits[4];
-    float ready[4][32]; uint8_t recovery_logged; };
+    uint32_t hit,exit_logged; float exit_at[32]; };
 static struct window_owner owners[MS_PLAYERS];
 
 void ms_cancel_windows_reset(uint8_t *p)
@@ -52,24 +59,18 @@ static int gate(uint8_t *p,unsigned row,unsigned phase,int *out)
         if(!free_)return 0;
         owner=free_;owner->p=p;owner->action=s->action;
         owner->log_bucket=owner->log_step=-1;owner->log_loop=0xffff;
-        owner->recovery_logged=0;
+        owner->hit=owner->exit_logged=0;
         for(unsigned i=0;i<4;i++) {owner->passed[i]=0;owner->log_bits[i]=~0u;}
     }
     if(owner->action!=s->action)return 0; /* action_start must reset before reuse */
-    for(unsigned i=0;i<t->nrules;i++)for(unsigned j=0;j<4;j++) {
+    for(unsigned i=0;i<t->nrules;i++) {
+        const struct window_rule *r=&window_rules[t->first+i];
         uint32_t bit=1u<<i;
-        if(!(owner->passed[j]&bit) && time_passed(p,s,&window_rules[t->first+i].time[j])) {
-            owner->passed[j]|=bit;
-            /* Buffer immediately, then move its close and both transition
-             * boundaries together. The game clock keeps advancing when the
-             * animation reaches its last frame or is paused by hitstop. */
-            owner->ready[j][i]=s->action_clock+(j?t->recovery:0);
-            if(j==2 && t->recovery && !owner->recovery_logged) {
-                owner->recovery_logged=1;
-                static unsigned n;
-                if(n++<160)logf("ms-recovery: command action %u row %u delay %u clock %d ready %d",
-                    s->action,i,t->recovery,(int)s->action_clock,(int)owner->ready[j][i]);
-            }
+        for(unsigned j=0;j<4;j++)
+            if(!(owner->passed[j]&bit) && time_passed(p,s,&r->time[j]))owner->passed[j]|=bit;
+        if(r->mode && !(owner->hit&bit) && time_passed(p,s,&r->exit)) {
+            owner->hit|=bit;
+            owner->exit_at[i]=s->action_clock+r->delay;
         }
     }
     int bucket=(int)MS_FRAME(p)/10;
@@ -82,9 +83,21 @@ static int gate(uint8_t *p,unsigned row,unsigned phase,int *out)
         for(unsigned i=0;i<4;i++)owner->log_bits[i]=owner->passed[i];
     }
     unsigned rule=window_rows[t->row_first+row],open=phase==2?2:0,close=open+1;
+    const struct window_rule *r=&window_rules[t->first+rule];
     uint32_t bit=1u<<rule;
-    unsigned opened=!!(owner->passed[open]&bit) && s->action_clock>=owner->ready[open][rule];
-    unsigned closed=!!(owner->passed[close]&bit) && s->action_clock>=owner->ready[close][rule];
+    unsigned opened=!!(owner->passed[open]&bit);
+    unsigned closed=!!(owner->passed[close]&bit);
+    if(r->mode) {
+        float early=phase==2?0.0f:(float)r->lead;           /* the input buffer opens a lead ahead */
+        unsigned late=(owner->hit&bit) && s->action_clock>=owner->exit_at[rule]-early;
+        if(late && phase==2 && !(owner->exit_logged&bit) && !closed) {
+            owner->exit_logged|=bit;
+            static unsigned n;
+            if(n++<240)logf("ms-exit: action %u cancel %u mode %u open at clock %d frame %d",
+                s->action,rule,r->mode,(int)s->action_clock,(int)MS_FRAME(p));
+        }
+        opened=r->mode==1?opened||late:opened&&late;
+    }
     *out=opened && !closed;
     return 1;
 }
@@ -103,4 +116,3 @@ int ms_local_cancel_range_c(uint32_t *regs,unsigned row)
     regs[R0]=(uint32_t)value;
     return 1;
 }
-

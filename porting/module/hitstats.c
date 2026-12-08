@@ -34,12 +34,21 @@ void ms_apply_hit_stats(uint8_t *p,unsigned slot,unsigned hit)
     FIELD(uint8_t,p+0x3020+slot*0xb8,0x56)=(uint8_t)ko;
 #ifdef MS_BALANCE
     // Native construction has completed. Change only its two damage-power
-    // fields; timing, element flags, shapes and ownership remain native.
+    // fields (and clear the element block on policy no_element hits); timing,
+    // shapes and ownership remain native.
     if (hit<MS_BALANCE_HIT_COUNT) {
         uint8_t *attack=p+0x3020+slot*0xb8;
         unsigned mv=ms_balance_mv[hit];
         FIELD(uint16_t,attack,0x38)=(uint16_t)(mv>250?250:mv);
         FIELD(uint16_t,attack,0x9c)=(uint16_t)mv;
+        if (ms_balance_no_element[hit]) {
+            /* GU's element block as the attack constructor filled it (+0x48 type bits, +0x4c status, +0x50 value;
+             * measured on elemental weapons): the small Magnetic Shock hits carry none, so five of them do not
+             * apply the weapon's element five times */
+            FIELD(uint32_t,attack,0x48)=0;
+            FIELD(uint32_t,attack,0x4c)=0;
+            FIELD(uint16_t,attack,0x50)=0;
+        }
     }
 #endif
 }

@@ -2,7 +2,8 @@
  * GU 1.4: type 7 is GS, unused type 12/class 5 is Magnet Spike.
  * Numeric IDs stay identical WITHIN separate namespaces. Native read-only GS
  * create/process rows are deliberately shared, preserving recipes. With
- * MS_BALANCE, private level copies change only raw and element fields.
+ * MS_BALANCE, private level copies change only raw (by the weapon's rarity)
+ * and element fields.
  * Base records and their identity/name/model accessors are also cloned.
  */
 #include "ms.h"
@@ -83,9 +84,27 @@ static const char *w_desc(void) { return "A Frontier Magnet Spike.\r\nGreat Swor
 
 int ms_base_c(uint32_t *regs)
 {
+#ifdef WP_MULTI
+    /* L1-A: independent final namespace; no native donor fallback. */
+    if(regs[R1]==WP_TONFA_FINAL_TYPE)return tf_equipment_final_row_c(regs,WP_ROW_BASE);
+#endif
     if (regs[R1]!=MS_TYPE) return 0;
+#ifdef WP_MULTI
+    struct wp_identity identity=wp_resolve(regs[R1],regs[R2]);
+    if (identity.kind==WP_TONFA && wp_populated(identity)) {
+        extern int wp_tonfa_stub_base(uint32_t *,struct wp_identity);
+        return wp_tonfa_stub_base(regs,identity);
+    }
+#endif
     unsigned id=regs[R2];
-    if (id>=MS_TREE_BASE_COUNT) {regs[R0]=0;return 1;}
+    if (id>=MS_TREE_BASE_COUNT) {
+#ifdef WP_MULTI
+        /* W12: invalid/unpopulated prototype IDs use the same-type dummy. */
+        id=0;
+#else
+        regs[R0]=0;return 1;
+#endif
+    }
     uint8_t *gs=FN(getter_t,0x13c208)((void *)regs[R0],GS_TYPE,id);
     if (!gs) {regs[R0]=0;return 1;}
     if (!initialized) {
@@ -113,16 +132,36 @@ int ms_base_c(uint32_t *regs)
 int ms_base_find_c(uint32_t *regs) { return ms_base_c(regs); }
 int ms_level_c(uint32_t *regs)
 {
+#ifdef WP_MULTI
+    /* L1-A: independent final namespace; no native donor fallback. */
+    if(regs[R1]==WP_TONFA_FINAL_TYPE)return tf_equipment_final_row_c(regs,WP_ROW_LEVEL);
+#endif
     if (regs[R1]!=MS_TYPE) return 0;
+#ifdef WP_MULTI
+    if (regs[R2]==MS_TREE_LEVEL_COUNT) {
+        extern int wp_tonfa_stub_level(uint32_t *);
+        return wp_tonfa_stub_level(regs);
+    }
+#endif
 #ifdef MS_BALANCE
     unsigned index=regs[R2];
-    if (index>=MS_TREE_LEVEL_COUNT) {regs[R0]=0;return 1;}
+    if (index>=MS_TREE_LEVEL_COUNT) {
+#ifdef WP_MULTI
+        /* W12: keep invalid level lookups bounded by the real dummy row. */
+        index=0;
+#else
+        regs[R0]=0;return 1;
+#endif
+    }
     uint8_t *gs=FN(getter_t,0x13ed08)((void *)regs[R0],GS_TYPE,index);
     if (!gs) {regs[R0]=0;return 1;}
     uint8_t *r=(uint8_t *)level_rows[index];
     for (unsigned i=0;i<20;i++) r[i]=gs[i];
     unsigned raw=FIELD(uint16_t,r,12),element=FIELD(uint16_t,r,16);
-    raw=(raw*MS_BALANCE_RAW_PERCENT+50)/100;
+    unsigned id=r[8];       /* the weapon this level belongs to */
+    unsigned rarity=id<MS_TREE_BASE_COUNT?ms_tree_rarity[id]:0;
+    if (rarity>=MS_BALANCE_RARITIES) rarity=0;
+    raw=(raw*ms_balance_raw_percent[rarity]+50)/100;
     element=(element*MS_BALANCE_ELEMENT_PERCENT+50)/100;
     FIELD(uint16_t,r,12)=(uint16_t)raw;
     FIELD(uint16_t,r,16)=(uint16_t)element;
@@ -133,18 +172,31 @@ int ms_level_c(uint32_t *regs)
 }
 int ms_forge_create_c(uint32_t *regs)
 {
+#ifdef WP_MULTI
+    /* L1-A: independent final namespace; no native donor fallback. */
+    if(regs[R1]==WP_TONFA_FINAL_TYPE)return tf_equipment_final_row_c(regs,WP_ROW_CREATE);
+#endif
     if (regs[R1]!=MS_TYPE) return 0;
     regs[R1]=GS_TYPE;return 0;
 }
 int ms_forge_process_c(uint32_t *regs)
 {
+#ifdef WP_MULTI
+    /* L1-A: independent final namespace; no native donor fallback. */
+    if(regs[R1]==WP_TONFA_FINAL_TYPE)return tf_equipment_final_row_c(regs,WP_ROW_PROCESS);
+#endif
     if (regs[R1]!=MS_TYPE) return 0;
     regs[R1]=GS_TYPE;return 0;
 }
 /* Native forge achievement counters compact out unused type 12 and otherwise
  * credit its forges to LBG. Suppress that unrelated saved counter. GU has no
  * independent saved Magnet Spike guild-card counter yet. */
-int ms_tree_forge_count_c(uint32_t *regs) { return regs[R1]==MS_TYPE; }
+int ms_tree_forge_count_c(uint32_t *regs) {
+#ifdef WP_MULTI
+    if(regs[R1]==WP_TONFA_FINAL_TYPE)return 1; /* L1-A / decision 68 */
+#endif
+    return regs[R1]==MS_TYPE;
+}
 int ms_weapon_element(uint32_t id,uint32_t *type,uint32_t *value)
 {
     // Native element/level getters provide the exact equipped-level value.
