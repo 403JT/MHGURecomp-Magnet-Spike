@@ -10,7 +10,7 @@ An unofficial fan mod that adds two Monster Hunter Frontier weapons to **Monster
 
 Both weapons ship together in one mod folder, `Magnet-Spike`.
 
-**Latest release: v0.2.0-beta.1.** Download `Magnet-Spike-Tonfa-v0.2.0-beta.1.zip` from the Releases page.
+**Latest release: v0.3.0-beta.1.** Download `Magnet-Spike-Tonfa-v0.2.0-beta.1.zip` from the Releases page.
 If you downloaded v0.2.0-beta.1 before the camera fix (see the release notes), download it again and replace
 the folder: the earlier zip did not let you turn the camera during Tonfa attacks.
 
@@ -31,7 +31,7 @@ removing the mod. See [INSTALL.md](INSTALL.md).
 ## The Tonfa
 
 A fast, blunt weapon with a pair of pile-bunker tonfas, ported from Frontier with its moves, effects and sounds.
-
+SWITCH CONTROLLER
 | Action | Input (Switch labels) |
 |---|---|
 | Combos | `X` / `A` chains |
