@@ -1,0 +1,48 @@
+diff -ru src/MHGURecomp-Magnet-Spike-v0.1.0-alpha.5/porting/third_party/MHGU-Definitive-Edition-209959bcf08f9d54be25b92ba8b6346d70cd57d8/weapons/magnet_spike/module/ms.h src-fixed/MHGURecomp-Magnet-Spike-v0.1.0-alpha.5/porting/third_party/MHGU-Definitive-Edition-209959bcf08f9d54be25b92ba8b6346d70cd57d8/weapons/magnet_spike/module/ms.h
+--- src/MHGURecomp-Magnet-Spike-v0.1.0-alpha.5/porting/third_party/MHGU-Definitive-Edition-209959bcf08f9d54be25b92ba8b6346d70cd57d8/weapons/magnet_spike/module/ms.h	2026-11-22 00:00:00.000000000 +1100
++++ src-fixed/MHGURecomp-Magnet-Spike-v0.1.0-alpha.5/porting/third_party/MHGU-Definitive-Edition-209959bcf08f9d54be25b92ba8b6346d70cd57d8/weapons/magnet_spike/module/ms.h	2026-11-24 09:13:21.530975900 +1100
+@@ -234,13 +234,24 @@
+  * classes call it (GS: ids 6 / 7 / 36, list 1), returned 0 for every id under class 5 (tests 3-5, GS's own flash 7
+  * included). Posted straight through the player's wrapper 0x282548(unit, list handle, list, id, req, extra) ->
+  * 0x53b500 -> 0x40978 with the class list handle +0x3304 (0x29adbc: file ID 0x162868c[class], class 5 = 0x89a =
+- * effect\pel\pl\w05_000; extra 0 = none, null-checked in 0x42f08) */
++ * effect\pel\pl\w05_000; extra 0 = none, null-checked in 0x42f08).
++ * The request's area byte (req+0xc) decides whether the effect is DRAWN: 0x40978 stores it in the proxy (+0x1a4, flags
++ * +0x1a0 bit 0 = area gated) and the proxy's update (0x43398) shows it only while it equals the current area (global
++ * +0x49, 0xff = every area); a proxy with another area stays alive but is not drawn. A fresh request holds 0xfe, which
++ * 0x53b500 replaces with the unit's own area (+0x1054) in place, once; the hunter's reusable request (+0x2550) therefore
++ * keeps the area of its FIRST post, and only some of GU's own posts (eating, drinking: 0x279fd8 / 0x6c59b8) refresh it
++ * with the current one. After a scene load every post made through it (and every post_at copy of its byte) carried the
++ * previous area and was not drawn until such an item was used. Every post sets the byte to the hunter's current area
++ * first (as ms_sound_post_at does) */
+ typedef void *(*ms_post_t)(void *unit, void *pel, uint32_t list, uint32_t id, void *req, void *extra);
+ #define MS_POST FN(ms_post_t, 0x282548)
++#define MS_UNIT_AREA(p) FIELD(uint8_t, (p), 0x1054)   /* a hunter's / monster's map area byte */
+ static inline void *ms_post(uint8_t *p, uint32_t id, void *req)
+ {
+     void *pel = FIELD(void *, p, 0x3304);
+-    return pel ? MS_POST(p, pel, 1, id, req, 0) : 0;
++    if (!pel) return 0;
++    FIELD(uint8_t, req, 0xc) = MS_UNIT_AREA(p);
++    return MS_POST(p, pel, 1, id, req, 0);
+ }
+ #define MS_EFFECT(p, id) ms_post((uint8_t *)(p), id, (uint8_t *)(p) + 0x2550)
+ /* a converted MHF effect = id##_N PEL records from id (one per MHF base offset, msbuild FLASH_IDS); the first handle */
+diff -ru src/MHGURecomp-Magnet-Spike-v0.1.0-alpha.5/porting/third_party/MHGU-Definitive-Edition-209959bcf08f9d54be25b92ba8b6346d70cd57d8/weapons/magnet_spike/module/ms_act.c src-fixed/MHGURecomp-Magnet-Spike-v0.1.0-alpha.5/porting/third_party/MHGU-Definitive-Edition-209959bcf08f9d54be25b92ba8b6346d70cd57d8/weapons/magnet_spike/module/ms_act.c
+--- src/MHGURecomp-Magnet-Spike-v0.1.0-alpha.5/porting/third_party/MHGU-Definitive-Edition-209959bcf08f9d54be25b92ba8b6346d70cd57d8/weapons/magnet_spike/module/ms_act.c	2026-11-22 00:00:00.000000000 +1100
++++ src-fixed/MHGURecomp-Magnet-Spike-v0.1.0-alpha.5/porting/third_party/MHGU-Definitive-Edition-209959bcf08f9d54be25b92ba8b6346d70cd57d8/weapons/magnet_spike/module/ms_act.c	2026-11-24 09:13:21.563994700 +1100
+@@ -535,9 +535,11 @@
+                                                            an effect keeps only elements whose word meets (2 << kind)
+                                                            | 1, so 0 drew nothing; em089_efx.c's posts give 3 */
+     FIELD(uint32_t, req, 0x6c) = 3u;
+-    FIELD(void *, req, 0x4) = p;                        /* test 6: handles but no blink. em089_efx.c's world posts set */
+-    FIELD(uint8_t, req, 0xc) = FIELD(uint8_t, p, 0x2550 + 0xc);  /* the owner and its area: the area of the hunter's
+-                                                           own request (+0x2550, the guard flash's, which shows) */
++    FIELD(void *, req, 0x4) = p;                        /* test 6: handles but no blink. em089_efx.c's world posts set
++                                                           the owner and its area: ms_post sets the area (req+0xc) to
++                                                           the hunter's current one. Copying the hunter's own request
++                                                           (+0x2550) byte, as this did, kept the area of its first post
++                                                           and drew nothing after a scene load (ms.h ms_post) */
+     if (rot_deg) {                                      /* em089_efx.c post_full: req+0x14 bit 1, degrees at +0x30 */
+         FIELD(uint32_t, req, 0x14) |= 2u;
+         for (int i = 0; i < 3; i++) FIELD(float, req, 0x30 + 4 * i) = rot_deg[i];
