@@ -8,7 +8,7 @@ import json,struct
 from build_module import HERE,OUT,MS,UPMOD,run,symbols
 from build_smithy_tree import audit,generate
 from test_runtime import Emulator,BASE,HEAP
-from build_balance import generate as generate_balance,scale,policy
+from build_balance import generate as generate_balance,scale,policy,raw_percent
 from unicorn import arm_const as A
 
 EXPORTS=['ms_base_c','ms_base_find_c','ms_level_c','ms_forge_create_c','ms_forge_process_c',
@@ -87,7 +87,8 @@ def main():
         h,r=e.hook('ms_level_c',12,i);assert h==1 and r[0]
         got=bytes(e.uc.mem_read(r[0],20));distinct &= r[0]!=LEVELS+20*i
         raw,elem=struct.unpack_from('<H',original,12)[0],struct.unpack_from('<H',original,16)[0]
-        levels_ok &= struct.unpack_from('<H',got,12)[0]==scale(raw,balance['raw_percent'])
+        rarity=tables['base'][0][original[8]][11]+1
+        levels_ok &= struct.unpack_from('<H',got,12)[0]==scale(raw,raw_percent(balance,rarity))
         levels_ok &= struct.unpack_from('<H',got,16)[0]==(elem*balance['element_percent']+50)//100
         levels_ok &= all(got[j]==original[j] for j in range(20) if j not in (12,13,16,17))
     checks['all_959_cloned_levels_change_only_policy_raw_and_element_fields']=bool(levels_ok)

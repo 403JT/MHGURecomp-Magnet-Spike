@@ -5,6 +5,7 @@ One representative of every element/status and the last model are tested.
 """
 import argparse,json,re,struct,subprocess,sys
 from build_smithy_tree import HERE,ROOT,audit,sha
+from build_balance import raw_percent
 
 def files(path):return {str(p.relative_to(path)):sha(p) for p in path.rglob('*') if p.is_file()}
 
@@ -49,7 +50,7 @@ def main():
         row=next(r for r in levels if r[4]==i and r[5]==lv)
         raw=struct.unpack_from('<H',row,8)[0];elem=struct.unpack_from('<H',row,12)[0]
         if balance:
-            raw=(raw*balance['raw_percent']+50)//100
+            raw=(raw*raw_percent(balance,base[i][11]+1)+50)//100
             elem=(elem*balance['element_percent']+50)//100
         ty=base[i][17];label=f'{a.prefix}-gear-{i}'
         if i in previous:

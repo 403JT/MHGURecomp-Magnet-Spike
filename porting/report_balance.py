@@ -4,6 +4,7 @@ from pathlib import Path
 from prepare_frontier import HERE,sha
 from audit_balance_preservation import files
 from build_smithy_tree import audit
+from build_balance import raw_percent
 from prepare_test_profile import BOX,WORN,ENTRY,FILE_SIZE
 
 
@@ -64,7 +65,7 @@ def main():
     for rank,level in (('low',1),('mid',5)):
         run,log,_=native('progression_'+rank,a.prefix+'-'+rank)
         row=next(r for r in levels if r[4]==1 and r[5]==level)
-        raw=(struct.unpack_from('<H',row,8)[0]*policy['raw_percent']+50)//100
+        raw=(struct.unpack_from('<H',row,8)[0]*raw_percent(policy,tables['base'][0][row[4]][11]+1)+50)//100
         stats=re.findall(r'hunter stats: element type (\d+) value (\d+), raw (\d+)',log)
         checks[rank+'_native_stats_match_policy']=bool(stats and tuple(map(int,stats[-1]))==(0,0,raw)
             and run['fixture_weapon_id']==1 and run['fixture_weapon_level']==level)
@@ -77,7 +78,7 @@ def main():
     worn=struct.unpack_from('<H',data,base+WORN)[0]
     flags,ident=struct.unpack_from('<HH',data,base+BOX+worn*ENTRY);level=((flags>>5)&31)+1
     row=next(r for r in levels if r[4]==ident and r[5]==level)
-    raw=(struct.unpack_from('<H',row,8)[0]*policy['raw_percent']+50)//100
+    raw=(struct.unpack_from('<H',row,8)[0]*raw_percent(policy,tables['base'][0][row[4]][11]+1)+50)//100
     stats=re.findall(r'hunter stats: element type (\d+) value (\d+), raw (\d+)',log)
     loaded=re.findall(r'ms-tree: model '+str(mapping[ident])+r' resource ([0-9a-f]+)',log)
     checks['native_crafted_save_reload_has_correct_new_stats_and_model']=bool(

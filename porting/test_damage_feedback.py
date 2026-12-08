@@ -16,6 +16,7 @@ def compile_test(baseline=False,wrapper=False):
         '-ffreestanding','-fno-builtin','-nostdlib','-O2','-ffunction-sections','-fdata-sections',
         '-fno-unwind-tables','-fno-asynchronous-unwind-tables','-DMS_RECOMP','-DMS_GS_TREE',
         '-I',MS/'module','-I',MS/'gen','-I',UPMOD,'-I',OUT]
+    if baseline:flags[flags.index('-I'):flags.index('-I')]=['-I',HERE/'tests/pre-beta7']   # old source, old ms.h
     if baseline:flags+=['-DMS_TEST_SOURCE="'+(HERE/'backups/before-feedback-2/module/ms_act.c').as_posix()+'"']
     source=HERE/'backups/before-feedback-2/module/ms_class.c' if baseline else MS/'module/ms_class.c'
     objects=[]

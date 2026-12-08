@@ -32,7 +32,7 @@ def main():
         files[target.name]=hashlib.sha256(payload).hexdigest()
     (HERE/'command-build.json').write_text(json.dumps({'style_files':files,'actions':len(msbuild.ACTIONS),
         'tables':len(index),'input_ids_preserved':True,'table_indices_preserved':True,
-        'format':'GU lookback for ordinary windows; scoped source predicates for charge and GU finisher recovery',
+        'format':'GU lookback for ordinary windows; scoped source predicates for the charge and the beta.7 exit rules',
         'runtime_window_actions':sorted({t['action'] for t in msbuild.WINDOW_TABLES}),
         'remaining_limits':['Native integration and exact boundary behavior require matching temporal verification']},indent=2)+'\n')
     (HERE/'output/command-build-report.txt').write_text('\n'.join(report)+'\n',encoding='utf-8')

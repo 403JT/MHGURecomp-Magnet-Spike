@@ -90,7 +90,8 @@ def main():
     tables=msbuild.WINDOW_TABLES;rules=[];starts={}
     for t in tables:
         if t['action'] not in starts:
-            starts[t['action']]=len(rules);rules.extend(c['buf']+c['go'] for c in t['cancels'])
+            starts[t['action']]=len(rules)
+            rules.extend(c['buf']+c['go']+([x[1]] if x[0] else []) for c,x in zip(t['cancels'],t['exits'],strict=True))
     source=NativeMHF();e=NativeGU(compile_test());checks={};comparisons=0;match=True
     for ri,rule in enumerate(rules):
         for si,t in enumerate(rule):
@@ -131,7 +132,9 @@ def main():
     checks['other_weapon_class_falls_through']=e.query(row,0)==(0,PLAYER);e.uc.mem_write(INFO+0x4d4,b'\5')
     e.prowler=True;checks['prowler_falls_through']=e.query(row,0)==(0,PLAYER);e.prowler=False
     e.call('fixture_remove');checks['removed_hunter_falls_through']=e.query(row,0)==(0,PLAYER)
-    checks['source_action_scope_is_exact']=set(status['actions'])=={34,*msbuild.RECOVERY_FRAMES}
+    # the charge (loop-qualified) and every action with a beta.7 exit rule (test_exit_windows.py checks which)
+    checks['source_action_scope_is_exact']=set(status['actions'])=={34}|{t['action'] for t in tables
+                                                                        if any(x[0] for x in t['exits'])}
     report={'checks':checks,'all_passed':all(checks.values()),'original_predicate_comparisons':comparisons,
         'source_cancels_checked':len(rules),'scope':'Original MHF x86 time predicate and frame helper; compiled ARM gates and original GU buffer block'}
     (HERE/'reports/cancel-window-regression.json').write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
