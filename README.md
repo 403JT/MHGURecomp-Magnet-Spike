@@ -48,6 +48,7 @@ it.
   state, and the Pin struggle bar.
 
 **Drawing, movement and switching**
+***SWITCH CONTROLLER***
 
 | Action | Input (Switch labels) |
 |---|---|
@@ -60,6 +61,7 @@ it.
 | Aerial attack | `X` during a jump |
 
 **Cutting form**
+***SWITCH CONTROLLER***
 
 | Action | Input |
 |---|---|
@@ -73,6 +75,7 @@ it.
 | Timed Guard Counter | hold `R`, press `ZR` just before a hit (`X` or `X+A` follow-ups) |
 
 **Impact form**
+***SWITCH CONTROLLER***
 
 | Action | Input |
 |---|---|
@@ -84,6 +87,7 @@ it.
 | Timed Guard and Guard Assault | hold `R`, press `ZR` before a hit (`X` or `X+A` follow-up) |
 
 **Magnet moves (either form)**
+***SWITCH CONTROLLER***
 
 | Action | Input |
 |---|---|
@@ -107,6 +111,7 @@ it.
 ## The Tonfa
 
 A fast, blunt weapon with a pair of pile-bunker tonfas, ported from Frontier with its moves, effects and sounds.
+***SWITCH CONTROLLER***
 
 | Action | Input (Switch labels) |
 |---|---|
