@@ -81,3 +81,9 @@ The release contains a source-only check_source_tree.py and semantic validation
 receipts. Game inputs, generated tables, converted assets, saves, captures and
 runtime executables remain excluded from the source ZIP. See the matching
 release-manifest.json attached to the release for every source and payload hash.
+
+`porting/test_effect_area.py` is the compiled regression for the effect area byte (ms.h `ms_post`, ms_act.c `post_at`). It compiles `tests/effect_area_harness.c` against both the current source and `tests/legacy-beta1/` (the beta.1 `ms.h` / `ms_act.c`, which must reproduce the defect) and runs them under Unicorn like the other compiled regressions. `porting/effect-area-fix/` holds the live-memory probe scripts and the disassembly helpers used to confirm the cause in game; they assume the development work-folder layout.
+
+`porting/audio-upscale/` contains the isolated Beta 3 weapon audio restoration and HQ DSP-ADPCM pipeline (`dsp_encode_hq.c`, `upscale_and_build.py`, `package_and_verify.py`, `package_beta3.py`). It reads local Frontier `we13.snd` / `wk400.snd` and the beta.2 archives read-only, replaces only the 40 Frontier Magnet Spike waves in `001.arc`, `mat_b.arc`, `mat_i.arc`, and `w05.arc`, and keeps `exefs/subsdk1`, the `.ips` patch, and all other RomFS assets byte-identical to beta.2.
+
+`porting/test_marker_carrier.py` (with `tests/marker_carrier_harness.c`), `porting/test_icon_tex.py` (with `tests/icon_tex_harness.c`), and `porting/test_gun_efl.py` are the compiled/archive regressions for Issues #4 and #5. `porting/module/icon_tex.c` provides the runtime `ms_local_icon_tex` hook (`0xb518a0`) that replaces `resident_eng.arc`. `porting/issues-4-5-fix/` holds the isolated build, verification, and packaging scripts for `v0.1.0-beta.4`.
