@@ -1,4 +1,4 @@
-# Magnet Spike controls — v0.1.0-alpha.5
+# Magnet Spike controls — v0.1.0-beta.4
 
 Craft and equip an **MS** weapon from the Magnet Spike smithy category.
 This guide describes the mod's inputs. The 160 converted action
