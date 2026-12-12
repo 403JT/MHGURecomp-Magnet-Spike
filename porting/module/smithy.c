@@ -14,7 +14,7 @@ static uint32_t level_rows[MS_TREE_LEVEL_COUNT][5];
 #endif
 #define GS_TYPE 7u
 #define BASE_SLOTS 90
-#define MODEL_FILE_FIRST 0x10b00u
+#define MODEL_FILE_FIRST 0x1f100u
 typedef uint8_t *(*getter_t)(void *,uint32_t,uint32_t);
 static uint32_t base_vt[2+BASE_SLOTS];
 static uint32_t base_rows[MS_TREE_BASE_COUNT][10];

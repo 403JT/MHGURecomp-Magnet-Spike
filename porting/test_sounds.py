@@ -66,7 +66,7 @@ def main():
     original=[11,0,33,1,55,66,77,88]
     e.uc.mem_write(regs,struct.pack('<8I',*original))
     checks['other_classes_keep_native_resolver']=e.call_sound('ms_local_sound_file',regs)==0 and bytes(e.uc.mem_read(regs,32))==struct.pack('<8I',*original)
-    for kind,ident in ((0,0x10a01),(1,0x10a00),(2,0)):
+    for kind,ident in ((0,0x1f001),(1,0x1f000),(2,0)):
         original[1]=5;original[3]=kind;e.uc.mem_write(regs,struct.pack('<8I',*original))
         checks[f'class5_resolver_{kind}']=e.call_sound('ms_local_sound_file',regs)==1 and struct.unpack('<I',e.uc.mem_read(regs,4))[0]==ident
     original[1]=123;e.uc.mem_write(regs,struct.pack('<8I',*original))

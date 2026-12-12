@@ -89,9 +89,27 @@ static void init(void)
     }
 #endif
     /* L2-H END */
+    /* BAL2: per-rarity Tonfa raw % (rel-R5 column, R5=100; MS table untouched). */
+    static const uint8_t tf_raw_pct_by_rarity[12]={
+        100,102,106,105,115,100,107,101,108,104,93,100
+    };
     for(unsigned i=0;i<TF_CATALOG_LEVEL_COUNT;i++){
         uint8_t *p=(uint8_t *)levels[i];
         for(unsigned j=0;j<24;j++)p[j]=tf_catalog_level_seed[i][j];
+        unsigned fam=p[8];
+        if(fam>0u && fam<TF_CATALOG_BASE_COUNT){
+            unsigned rarity=(unsigned)((const uint8_t *)bases[fam])[15]+1u;
+            if(rarity>11u)rarity=0u;
+            unsigned raw=FIELD(uint16_t,p,12);
+            FIELD(uint16_t,p,12)=(uint16_t)((raw*tf_raw_pct_by_rarity[rarity]+50u)/100u);
+            /* D101/D111: scale catalog element/status once by 0.55x with exact
+             * hit-time rounding (per-200: 110/200, e.g. 34 -> 19) so menus and
+             * combat share the effective value without double scaling. */
+            for(unsigned s=0;s<2u;s++){
+                unsigned ev=FIELD(uint16_t,p,16u+2u*s);
+                if(ev)FIELD(uint16_t,p,16u+2u*s)=(uint16_t)((ev*110u+100u)/200u);
+            }
+        }
         levels[i][0]=MAIN(0x173b374);
     }
     for(unsigned i=0;i<TF_CATALOG_CREATE_COUNT;i++){

@@ -194,7 +194,25 @@ W22_GUARD.update({
     'L2_LIVE2_BOX_SORT_TYPE25':      (0x1422ec, [0x1422f4, 0x1423fc]),
 })
 # L2-LIVE2 END
+# L2-UI1 BEGIN: five accepted gen43 sites (exact 8-byte guards; midpoints use jump_main).
+UI1_SITES = {
+    'UI1_PANEL_PAGE_COUNT':   (0x57edac, (0xe92d4070, 0xe1a06000)),
+    'UI1_PANEL_PAGE_BUILD':   (0x57ee34, (0xe92d4ff0, 0xe24dd02c)),
+    'UI1_PAGE5_TYPE_LABEL':   (0x58000c, (0xe3500015, 0xca000036)),
+    'UI1_HEADER_LEVEL_BADGE': (0x585888, (0xe2412007, 0xe352000f)),
+    'UI1_WEAPON_DEFENSE':     (0x0dbe74, (0xe92d4830, 0xe1a05000)),
+}
+UI1_ENTRIES = {'UI1_PANEL_PAGE_COUNT', 'UI1_PANEL_PAGE_BUILD', 'UI1_WEAPON_DEFENSE'}
+UI1_OBSERVERS = {'UI1_HEADER_LEVEL_BADGE': 0x585888}
+W22_GUARD['UI1_PAGE5_TYPE_LABEL'] = (0x58000c, [0x580014, 0x5800f0])
+# L2-UI1 END
 def trampoline(build, img, name, site, target='recomp', callback=None, extra_regs=None):
+    # L2-UI1 BEGIN: fail closed if site or displaced bytes ever drift.
+    if name in UI1_SITES:
+        import struct
+        if target != 'recomp' or (site, struct.unpack_from('<2I', img, site)) != UI1_SITES[name]:
+            raise ValueError('L2-UI1 native site/original words changed')
+    # L2-UI1 END
     # L2-LIVE2 BEGIN: fail closed if site or displaced bytes ever drift.
     if name in L2LIVE2_SITES:
         import struct
@@ -279,7 +297,7 @@ def trampoline(build, img, name, site, target='recomp', callback=None, extra_reg
         callback = callback or 'wp_' + name + '_c'
         return w22_guard(build, displaced, name, callback, target)
     # L2-LIVE2 BEGIN: displaced bhi at 0x1422f0 is PC-relative; never replay raw branch.
-    if name == 'L2_LIVE2_BOX_SORT_TYPE25':
+    if name in ('L2_LIVE2_BOX_SORT_TYPE25', 'UI1_PAGE5_TYPE_LABEL'):
         import struct
         modified = bytearray(img)
         struct.pack_into('<2I', modified, site, 0xE1A00000, 0xE1A00000)
@@ -334,9 +352,18 @@ def trampoline(build, img, name, site, target='recomp', callback=None, extra_reg
             body+='    .global tf_g1_forge_ui\n    .hidden tf_g1_forge_ui\ntf_g1_forge_ui:\n'+''.join(lines)
         return body
     # L2-G1 END
+    # L2-UI1 BEGIN: full-frame entry wrappers + native continuations for page count/build.
+    if name in UI1_ENTRIES:
+        body = l2c2_entry(displaced, name, callback, target)
+        if name == 'UI1_PANEL_PAGE_COUNT':
+            body = body.replace(displaced, '    .global ui1_page_count_native\n    .hidden ui1_page_count_native\nui1_page_count_native:\n' + displaced, 1)
+        elif name == 'UI1_PANEL_PAGE_BUILD':
+            body = body.replace(displaced, '    .global ui1_page_build_native\n    .hidden ui1_page_build_native\nui1_page_build_native:\n' + displaced, 1)
+        return body
+    # L2-UI1 END
     # W8 BEGIN: explicit full r0-r12/LR + native-SP capture at accepted sites.
-    if name in W8_MIDPOINTS or name in W11B_MIDPOINTS or name in W26_MIDPOINTS or name in L1B_MIDPOINTS or name in L2LIVE2_OBSERVERS:
-        if site != {**W8_MIDPOINTS,**W11B_MIDPOINTS,**W26_MIDPOINTS,**L1B_MIDPOINTS,**L2LIVE2_OBSERVERS}[name]:
+    if name in W8_MIDPOINTS or name in W11B_MIDPOINTS or name in W26_MIDPOINTS or name in L1B_MIDPOINTS or name in L2LIVE2_OBSERVERS or name in UI1_OBSERVERS:
+        if site != {**W8_MIDPOINTS,**W11B_MIDPOINTS,**W26_MIDPOINTS,**L1B_MIDPOINTS,**L2LIVE2_OBSERVERS,**UI1_OBSERVERS}[name]:
             raise ValueError('W8 midpoint/address mismatch')
         return w8_observer(displaced, name, callback, target)
     # W8 END

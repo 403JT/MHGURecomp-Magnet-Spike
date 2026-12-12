@@ -17,6 +17,7 @@ static uint32_t *ms_vt;
 /* Four registered hunters plus the object a factory is constructing before
  * sPlayer replaces its roster entry. Never reclaim a registered hunter. */
 #define MS_STATE_SLOTS (MS_PLAYERS + 1)
+#ifndef WP_MULTI
 static struct ms_state s_state[MS_STATE_SLOTS];
 
 struct ms_state *ms_find(uint8_t *p)
@@ -25,7 +26,6 @@ struct ms_state *ms_find(uint8_t *p)
     for (int i = 0; i < MS_STATE_SLOTS; i++) if (s_state[i].p == p) return &s_state[i];
     return 0;
 }
-static void forge_tables_init(void);
 
 struct ms_state *ms_of(uint8_t *p)
 {
@@ -54,6 +54,11 @@ struct ms_state *ms_of(uint8_t *p)
     ms_reset(free_);
     return free_;
 }
+#else
+struct ms_state *ms_find(uint8_t *p) {return wp_ms_find(p);}
+struct ms_state *ms_of(uint8_t *p) {return wp_ms_of(p);}
+#endif
+static void forge_tables_init(void);
 
 void ms_reset(struct ms_state *s)   /* a new hunter object: MHF's quest-start state (gauge empty, Cutting) */
 {
@@ -169,6 +174,9 @@ void ms_init(void)
     vt_fn(260, ms_aim_cam);         /* +0x410: retain the initialized matrix fallback for common camera callers */
     vt_fn(342, ms_aim_cursor);      /* +0x558: scope kind 4, the native Insect Glaive centre cursor */
     forge_tables_init();
+#ifdef WP_MULTI
+    wp_init(ms_vt,(const uint32_t *)MAIN(VT_GS));
+#endif
     /* still GS's: 82 (resource setup + manager group 35, S), 443 (common actions 0x172-0x174 at GS frames) */
     logf("msport: class 5 vtable at %x (GS %x)", (uint32_t)(uintptr_t)ms_vt, MAIN(VT_GS));
 }
@@ -182,90 +190,40 @@ __asm__(".global ms_factory_c\n .hidden ms_factory_c\n .type ms_factory_c, %func
 int ms_factory_cc(uint32_t *regs, uint8_t *info, uint8_t *obj, uint32_t kind)
 {
     (void)regs;
+#ifdef WP_MULTI
+    return wp_factory(info,obj,kind);
+#else
     if (!info || !obj || info[0x4d4] != MS_CLASS || kind != 0) return 0;
     *(uint32_t **)obj = ms_vt;
     ms_reset(ms_of(obj));
     logf("msport: class 5 object %x (Great Sword layout), vtable %x", (uint32_t)(uintptr_t)obj,
          (uint32_t)(uintptr_t)ms_vt);
     return 0;
+#endif
 }
 
 /* ------------------------------------------------------------------------------------------------ HUD */
 
-/* the HUD (static research gu_hud): class 5's gauge case is the Charge Blade's (build.py word 0x665b34: sharpness
- * + cUIOWeaponChargeAxe); its update body 0x6463fc reads the local hunter's vtable (phial count / max, colour,
- * state animations) into widget fields, then clamps and draws them. Hook 0x646560 (r4 = widget, r5 = the hunter or
- * 0), after those reads: for our class, 5 phial slots = the magnet gauge's bars (full bars lit), the colour = the
- * mode, element 0's animation (6-entry table) = this mode's Magnetise: ready 2, on 1, lockout 5 (S: CB's
- * steady / flashing pairs, to check in a test); the shield and second indicators off */
-/* the gauge's look (test 1: "the HUD is the Charge Blade's"; tools/mshud.py): the widget's .gui (+0x24) draws CB's
- * vials and shield from HD_hud00. While our hunter drives it, the .gui's HD_hud00 texture entry points at
- * mhgu_de\ms_hud00 (that atlas with MHF's gauge cells and horseshoe painted over them), back to HD_hud00 for anyone
- * else. The entry sits in the .gui resource's texture table: GU's lookup 0xb80fd0(rGUI, ID) gets the rGUI as a
- * sprite's +0x78 and reads its loaded file (+0x64): table +0xe8, count +0x70, 64-byte entries with the rTexture at
- * +0x28 (size +0xdc / +0xe0, GPU texture +0xd0), as the loader 0xb7f988 fills them. module/icons.c's hook on that
- * lookup hands us each rGUI (ms_gui_seen); the gauge's is the one named hud14_chargeAx. (Test 2 crash: walking the
- * .gui's objects read a non-sprite's +0x78 as a table.) The gauge's .gui releases its entries' textures with itself,
- * so ours gets one more reference per swap and HD_hud00 keeps the one the .gui held. */
-#define RES_MGR      0x2126a64      /* sResource (module/icons.c) */
+/* sResource (module/icons.c): load by path, as GU's own resources (the returned resource holds one more reference) */
+#define RES_MGR      0x2126a64
 #define DTI_RTEXTURE 0x21255d0
 typedef void *(*res_get_t)(void *mgr, void *dti, const char *path, uint32_t mode);
-static uint8_t *s_hud_tex, *s_hud_orig, *s_hud_gui;
-static uint8_t s_hud_tried;
 
-static void *res_get(const char *path)
+void *ms_resource(uint32_t dti, const char *path)
 {
     void *mgr = *(void **)MAIN(RES_MGR);
-    return mgr ? (*(res_get_t **)mgr)[0x30 / 4](mgr, (void *)MAIN(DTI_RTEXTURE), path, 1) : 0;
+    return mgr ? (*(res_get_t **)mgr)[0x30 / 4](mgr, (void *)MAIN(dti), path, 1) : 0;
 }
 
-/* s in a resource's path (cResource keeps it near the top: bytes 4 .. 84 are searched, NULs included) */
-static int path_has(const uint8_t *res, const char *s)
+/* s in a resource's path (cResource: 64 bytes at +8, GU's getPath 0x8875f0) */
+int ms_path_has(const uint8_t *res, const char *s)
 {
-    for (int i = 4; i < 84; i++) {
+    for (int i = 8; i < 72 && res[i]; i++) {
         int k = 0;
-        while (s[k] && res[i + k] == (uint8_t)s[k]) k++;
+        while (s[k] && i + k < 72 && res[i + k] == (uint8_t)s[k]) k++;
         if (!s[k]) return 1;
     }
     return 0;
-}
-
-/* icons.c tex_entry_c: an rGUI that GU looks a texture up in (valid: GU reads it right after) */
-void ms_gui_seen(uint8_t *gui)
-{
-    static uint8_t *s_last;
-    if (gui == s_last || gui == s_hud_gui) return;
-    s_last = gui;
-    if (!path_has(gui, "chargeAx")) return;
-    s_hud_gui = gui;
-    logf("msport: HUD gauge .gui %x", (uint32_t)(uintptr_t)gui);
-}
-
-static void hud_look(int ours)
-{
-    if (ours && !s_hud_tried) {
-        s_hud_tried = 1;
-        s_hud_tex = res_get("mhgu_de\\ms_hud00");
-        logf("msport: HUD atlas mhgu_de\\ms_hud00 -> %x", (uint32_t)(uintptr_t)s_hud_tex);
-    }
-    uint8_t *g = s_hud_gui && path_has(s_hud_gui, "chargeAx") ? s_hud_gui : 0, *d = g ? FIELD(uint8_t *, g, 0x64) : 0;
-    uint8_t *tab = d ? FIELD(uint8_t *, d, 0xe8) : 0;
-    uint32_t n = d ? FIELD(uint32_t, d, 0x70) : 0;
-    if (!s_hud_tex || !FIELD(void *, s_hud_tex, 0xd0) || !tab || n > 64) return;
-    for (uint32_t i = 0; i < n; i++) {
-        uint8_t *e = tab + 64 * i, *t = FIELD(uint8_t *, e, 0x28);
-        if (!t) continue;
-        if (ours && t != s_hud_tex && path_has(t, "HD_hud00") && FIELD(uint32_t, t, 0xdc) == FIELD(uint32_t, s_hud_tex,
-            0xdc) && FIELD(uint32_t, t, 0xe0) == FIELD(uint32_t, s_hud_tex, 0xe0)) {
-            s_hud_orig = t;
-            res_get("mhgu_de\\ms_hud00");
-            FIELD(uint8_t *, e, 0x28) = s_hud_tex;
-            logf("msport: HUD gauge entry %x: Magnet Spike atlas", (uint32_t)(uintptr_t)e);
-        } else if (!ours && t == s_hud_tex && s_hud_orig) {
-            FIELD(uint8_t *, e, 0x28) = s_hud_orig;
-            logf("msport: HUD gauge entry %x: back to HD_hud00", (uint32_t)(uintptr_t)e);
-        }
-    }
 }
 
 /* MHF's aim reticle on GU's scope HUD (notes/mechanics.md "MHF's reticle", tools/mshud.py build_reticle). MHF
@@ -278,9 +236,10 @@ static void hud_look(int ours)
  * that quadrant's centre corner: GU's arrows, bars, ring and gauges (the entry's other users) vanish while it is
  * bound, as MHF shows its reticle alone. While the local class-5 hunter
  * aims, the scope .gui's HD_hud01 entry points at the frame's copy; back to HD_hud01 otherwise. The widget's cGUI
- * (+0x24) holds its rGUI at +0xf0 (0x91a7d0 / 0x544940, C), the loaded file at rGUI +0x64; the texture entries as
- * hud_look's. ms_reticle (aim_view, every aim tick) refreshes the frame; without it for 8 widget updates (the hunter
- * gone, the aim ended) GU's art comes back */
+ * (+0x24) holds its rGUI at +0xf0 (0x91a7d0 / 0x544940, C), the loaded file at rGUI +0x64; its texture entries are
+ * GU's: table at +0xe8, count +0x70 (of that file object), 64-byte entries with the rTexture at +0x28 (size +0xdc /
+ * +0xe0, GPU texture +0xd0), as the loader 0xb7f988 fills them. ms_reticle (aim_view, every aim tick) refreshes the
+ * frame; without it for 8 widget updates (the hunter gone, the aim ended) GU's art comes back */
 static const char *const s_ret_path[3] = {"mhgu_de\\ms_reticle0", "mhgu_de\\ms_reticle1", "mhgu_de\\ms_reticle2"};
 static uint8_t *s_ret_tex[3], *s_ret_orig;
 static uint8_t s_ret_tried, s_ret_ttl;
@@ -296,12 +255,12 @@ static void scope_look(uint8_t *w, int fr)
 {
     if (fr >= 0 && !s_ret_tried) {
         s_ret_tried = 1;
-        for (int k = 0; k < 3; k++) s_ret_tex[k] = res_get(s_ret_path[k]);
+        for (int k = 0; k < 3; k++) s_ret_tex[k] = ms_resource(DTI_RTEXTURE, s_ret_path[k]);
         logf("msport: reticle textures %x %x %x", (uint32_t)(uintptr_t)s_ret_tex[0], (uint32_t)(uintptr_t)s_ret_tex[1],
              (uint32_t)(uintptr_t)s_ret_tex[2]);
     }
     uint8_t *gui = FIELD(uint8_t *, w, 0x24), *rg = gui ? FIELD(uint8_t *, gui, 0xf0) : 0;
-    if (!rg || !path_has(rg, "hud6_scope")) return;
+    if (!rg || !ms_path_has(rg, "hud6_scope")) return;
     uint8_t *d = FIELD(uint8_t *, rg, 0x64), *tab = d ? FIELD(uint8_t *, d, 0xe8) : 0;
     uint32_t n = d ? FIELD(uint32_t, d, 0x70) : 0;
     if (!tab || n > 64) return;
@@ -315,7 +274,7 @@ static void scope_look(uint8_t *w, int fr)
         if (want) {
             if (t == want) continue;
             if (!mine) {
-                if (!path_has(t, "HD_hud01")) continue;
+                if (!ms_path_has(t, "HD_hud01")) continue;
                 if (FIELD(uint32_t, t, 0xdc) != FIELD(uint32_t, want, 0xdc) ||
                     FIELD(uint32_t, t, 0xe0) != FIELD(uint32_t, want, 0xe0)) {
                     static uint8_t s_dims;
@@ -326,7 +285,7 @@ static void scope_look(uint8_t *w, int fr)
                 }
                 s_ret_orig = t;
             }
-            res_get(s_ret_path[fr]);                /* one reference per swap-in (hud_look's proven pattern): the
+            ms_resource(DTI_RTEXTURE, s_ret_path[fr]);  /* one reference per swap-in: the
                                                        .gui releases one reference of whatever its entry holds when
                                                        it goes, so the copy in the entry must own an extra one. The
                                                        copies a colour change leaves keep theirs: one count per
@@ -351,28 +310,6 @@ int ms_scope_c(uint32_t *regs)
     int fr = s_ret_ttl ? s_ret_frame : -1;
     if (s_ret_ttl) s_ret_ttl--;
     if (w) scope_look(w, fr);
-    return 0;
-}
-
-int ms_hud_c(uint32_t *regs)
-{
-    uint8_t *w = (uint8_t *)regs[R4], *p = (uint8_t *)regs[R5];
-    if (w) hud_look(p && *(uint32_t **)p == ms_vt);
-    if (!w || !p || *(uint32_t **)p != ms_vt) return 0;
-    struct ms_state *s = ms_of(p);
-    uint32_t m = s->mode, st = s->mag[m];
-    FIELD(uint32_t, w, 0x70) = 5;
-    FIELD(uint32_t, w, 0x74) = (uint32_t)s->gauge / 2000;
-    FIELD(uint32_t, w, 0x64) = m;
-    FIELD(uint32_t, w, 0x60) = 0;
-    FIELD(uint8_t, w, 0x6c) = 0;
-    FIELD(uint32_t, w, 0x68) = st == 1 ? 1 : st == 2 ? 5 : s->mag_v[m] >= 1000 ? 2 : 0;
-    if (s->pin_mon && FIELD(uint16_t,p,0x2506)==0x10 && FIELD(uint16_t,p,0x250a)==99) {
-        unsigned progress=(unsigned)(s->qte*5.0f/70.0f);
-        FIELD(uint32_t,w,0x74)=progress>5?5:progress;
-        FIELD(uint32_t,w,0x64)=(s->flags&0x8000)!=0;
-        FIELD(uint32_t,w,0x68)=0;
-    }
     return 0;
 }
 
@@ -741,9 +678,16 @@ uint32_t ms_shop_icons[10];
  * tools/ms_icon_hdui.py paints MHF's icon; out = 2x units as GU writes them (its 512 x 1024 atlas) */
 int ms_icon_rect_c(uint32_t *regs)
 {
+#ifdef WP_MULTI
+    if (regs[R1]>1) return 0;
+    const uint16_t *a=0;
+    for (unsigned i=0;i<wp_icon_count;i++) if (wp_icons[i].id==regs[R2]) a=wp_icons[i].rect[regs[R1]];
+    if (!a) return 0;
+#else
     static const uint16_t at[2][3] = {{184, 48, 16}, {208, 32, 24}};    /* ms_icon_hdui.py SPOTS */
     if (regs[R1] > 1 || regs[R2] != MS_ICON_ID) return 0;
     const uint16_t *a = at[regs[R1]];
+#endif
     float *r = (float *)regs[R3];
     r[0] = 2.0f * a[0], r[1] = 2.0f * a[1], r[2] = 2.0f * (a[0] + a[2]), r[3] = 2.0f * (a[1] + a[2]);
     return 1;
@@ -816,7 +760,12 @@ int ms_box_loaded_c(uint32_t *regs)                                             
     for (int k = 0; k < 2000; k++) {
         uint8_t *e = s_box + 0x1c + 0x2c * k;
         uint32_t ty = FIELD(uint16_t, e, 4) & 0x1f;
-        if (ty == MS_TYPE) { logf("msport: box entry %d holds Magnet Spike %u", k, FIELD(uint16_t, e, 6)); return 0; }
+#ifdef WP_MULTI
+        int present=wp_resolve(ty,FIELD(uint16_t,e,6)).kind==WP_MS;
+#else
+        int present=ty==MS_TYPE;
+#endif
+        if (present) { logf("msport: box entry %d holds Magnet Spike %u", k, FIELD(uint16_t, e, 6)); return 0; }
         if (!ty && empty < 0) empty = k;
     }
     if (empty < 0) { logf("msport: item box full: no Magnet Spike added"); return 0; }

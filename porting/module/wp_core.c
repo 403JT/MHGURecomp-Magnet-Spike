@@ -93,7 +93,8 @@ struct wp_identity wp_info(const uint8_t *info)
 {
     struct wp_identity none={WP_NONE,0,WP_NS_NATIVE};
     if (!info || info[0x4d4]!=MS_CLASS) return none;
-    for (unsigned k=0;k<8;k++) {
+    /* FIX2 (Bug 6): cPlayerInfo holds 7 equipment records (k=0..6, stride 0x2c). */
+    for (unsigned k=0;k<7;k++) {
         unsigned type=FIELD(uint16_t,info,0x1c+0x2c*k)&31u;
         if (wp_custom_type(type)) {
             struct wp_identity id=wp_resolve(type,FIELD(uint16_t,info,0x1e + 0x2c*k));

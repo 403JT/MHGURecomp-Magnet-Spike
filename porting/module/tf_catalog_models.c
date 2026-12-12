@@ -36,9 +36,14 @@ int tf_catalog_model_owner(const void *hunter,unsigned *family)
     if(!hunter)return 0;
     const uint8_t *info=FIELD(const uint8_t *,hunter,0x13c4);
     if(!info || info[0x4d4]!=MS_CLASS)return 0;
-    for(unsigned k=0;k<8;k++){
+    /* FIX2 (Bug 6): cPlayerInfo holds 7 equipment records (k=0..6, stride 44 B;
+     * k=7 is base_weapon_raw/affinity at info+0x150/+0x152). Match wp_info's
+     * first-custom-weapon semantics so an MS at k=0 never falls through. */
+    for(unsigned k=0;k<7;k++){
         unsigned packed=FIELD(uint16_t,info,0x1c+44*k);
-        if((packed&31u)!=WP_TONFA_FINAL_TYPE)continue;
+        unsigned type=packed&31u;
+        if(!wp_custom_type(type))continue;
+        if(type!=WP_TONFA_FINAL_TYPE)return 0;
         unsigned id=FIELD(uint16_t,info,0x1e + 44*k);
         if(family)*family=id;
 #ifdef WP_TF_CATALOG

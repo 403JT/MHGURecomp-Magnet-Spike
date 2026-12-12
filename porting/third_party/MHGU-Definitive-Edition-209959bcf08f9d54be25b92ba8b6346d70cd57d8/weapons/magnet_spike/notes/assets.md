@@ -17,7 +17,8 @@ records each file's source and SHA-1.
 | `weapon/wkNNN/{0.fmod, 1.fskl, 2.tex}` | `dat/extend/wk000.abn` / `wk500.abn` entries: ECD, then a simple archive of JPK parts. The build uses wk400, 404, 407, 414, 415, 595, 606 |
 | `player/m_editpl.{0.bin, fskl}` | the character-edit male body (parts 0 FMOD, 1 FSKL) |
 | `zz/mhfdat.dec.bin`, `zz/mhfsdt.dec.bin` | `dat/mhfdat.bin` / `mhfsdt.bin` of the ZZ client "Monster Hunter Frontier Z PC [EN-CT4.1]", ECD-decrypted (CRC checked) |
-| `ui/mhf_90c_04.png` | `dat/mhf_90c.bin.xbox`, PNG 4 (the HUD's gauge cell and horseshoe; the aim reticle's cell at v 323, mechanics.md "MHF's reticle") |
+| `ui/mhf_90c_04.png` | `dat/mhf_90c.bin.xbox`, PNG 4 (MHF's HUD art: the Magnet Spike HUD and its aim reticle, mechanics.md "The HUD" / "MHF's reticle") |
+| `ui/mhf_90c_20.bin` | `dat/mhf_90c.bin.xbox`, entry 20 (the HUD's sprite and animation bank, `tools/mhfhud.py`) |
 
 Bringing these scripts into the repo would allow a `setup.py mhf` step from a client folder; not done yet.
 

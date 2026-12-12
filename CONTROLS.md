@@ -1,4 +1,4 @@
-# Magnet Spike + Tonfa Controls — v0.2.0-beta.1
+# Magnet Spike + Tonfa Controls — v0.4.3
 
 Combos below use **Switch button labels** by position (`+` = pressed together, `→` = next
 input during the follow-up window).
@@ -23,12 +23,15 @@ page 3, right beside Magnet Spike).
 ## Core mechanics & HUD
 
 - **HUD placement:** Directly under the sharpness bar (`1x` scale), showing your active
-  **Short / Long** mode icon, **Combo Gauge** bars (up to `+10%` raw attack per bar and
-  `+5%` Ryuki buildup weight per bar), **EX Gauge** bars, and active timer ring.
-- **Short Mode (`R+A`):** Faster gauge fill (`1.2x`), agile close-range strikes, Short-mode
-  follow-ups and aerial finishers.
-- **Long Mode (`R+X`):** Extended pile-bunkers with longer reach, `+2 KO` per hit, Long
-  charge attacks, and Long aerial finishers.
+  **Short / Long** mode icon, the two gauge rows and the active timer ring:
+  - **Top blue row = EX (Dodge) gauge:** spent by EX Evade, the EX-armed charge release and
+    Sengoku Kenbu; it is not lost when the timer runs out.
+  - **Bottom red/yellow row = Combo gauge:** fills on hits, `+4%` attack per bar (up to `+20%`
+    at 5 bars) and `+5%` Ryuki buildup weight per bar; it empties when the timer ring runs out.
+- **Short Mode (`R+A`):** Faster gauge fill (`1.2x`), `+4%` attack, agile close-range
+  strikes, Short-mode follow-ups and aerial finishers.
+- **Long Mode (`R+X`):** Extended pile-bunkers with longer reach, `+11%` attack, `+1 KO` per
+  hit, Long charge attacks, and Long aerial finishers.
 - **Hitstop & Exhaust:** Standard MHGU hitstop; 0 exhaust damage.
 
 ## Drawing, movement, modes, and defense
@@ -41,7 +44,7 @@ page 3, right beside Magnet Spike).
 | Switch to Long Mode | `R+X` while drawn |
 | Switch to Short Mode | `R+A` while drawn |
 | Directional Step (ground or air) | `B` + movement stick (can double-step) |
-| EX Evade (ground or air; spends 1 EX bar) | `R+Y` + stick (centered stick = Forward EX; never sheathes) |
+| EX Evade (ground or air; spends 1 EX bar) | `ZR` + stick (centered stick = Forward EX; never sheathes). `R+Y` no longer does anything. With GU Control Type 2/3 (Guard on `ZR`) it moves to `R` |
 | Held Guard | Hold `R` (Frontier recoil/recovery/release; GU Guard Up / unblockable rules) |
 | Guard Points | Active automatically during the 12 attacks that carry Guard Points |
 
@@ -58,7 +61,7 @@ Sheathe are switched off in this version. The camera (right stick) works during 
 | EX-Armed Charge Release (spends 1 EX bar) | **Hold `X` first**, then press `R` while charging, then release |
 | Long Mode Charge | Available from Long-mode follow-ups (hold `X`) |
 | **Ryuki Finisher** | `X+A` (ground or air) — detonates built-up Head / Body / Tail Ryuki charges |
-| **Sengoku Kenbu → Kaihou** | `R+X+A` — drains EX gauge in a rapid flurry, ending in the Kaihou boom (hit tiers 50 / 100 / 200) |
+| **Sengoku Kenbu → Kaihou** | `R+X+A` — drains EX gauge in a rapid flurry, ending in the Kaihou boom (10% / 20% / 38% of weapon attack by tier) |
 
 ## Aerial combat
 
@@ -67,7 +70,7 @@ Sheathe are switched off in this version. The camera (right stick) works during 
 | Jump / Vault Evade | `R+B` while drawn (neutral or mid-combo where allowed) |
 | Aerial Bounce Combo | `X → X → X` in mid-air (bounces off monster hits; no mount buildup) |
 | Air Step | `B` + stick in mid-air |
-| Air EX Evade (spends 1 EX bar) | `R+Y` in mid-air |
+| Air EX Evade (spends 1 EX bar) | `ZR` + stick in mid-air |
 | Aerial Mode / Glide / Fast Landing | Mode-specific `A` / `R+X` / `R+A` / `X+A` routes in mid-air |
 
 ---

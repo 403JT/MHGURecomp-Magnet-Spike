@@ -86,6 +86,6 @@ float tf_gauge_reach(unsigned set,unsigned mode)
 {if(mode>2)return 0;if(set>=1&&set<=4)return mode==0?-43.0f:mode==1?-83.0f:-143.0f;
  if(set==8)return mode==0?33.0f:mode==1?3.0f:-23.0f;return 0;}
 int tf_combo_raw(int raw,unsigned bars)
-{if(bars>5)bars=5;if(!bars)return raw;float scale=(float)(100+10*bars)*0.01f;return (int)((float)raw*scale);}
+{if(bars>5)bars=5;if(!bars)return raw;float scale=(float)(100+4*bars)*0.01f;return (int)((float)raw*scale);}
 int tf_ex_buff_value(int base,unsigned active)
 {if(!active)return base;float scale=(float)(1000+50)*0.001f;return (int)((float)base*scale);}

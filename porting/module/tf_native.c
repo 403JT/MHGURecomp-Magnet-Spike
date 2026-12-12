@@ -276,6 +276,7 @@ static void input(uint8_t *p)
  FN(ms_p1_t,0x27e770)(p);
  struct tf_state *s=state(p);if(!s)return;s->physics.entry_skip=0u;reconcile(p,s);
  unsigned rm=FN(uint32_t (*)(void),0x65f93c)();
+ unsigned zm=FN(uint32_t (*)(void),0x65fa04)();
  /* Movement (left) stick: +0x140c angle (already confusion-inverted by slot 138
   * 0x2a79cc) / +0x1410 magnitude. Never read camera (right) stick +0x140e/+0x1412. */
  unsigned mag=FIELD(uint16_t,p,0x1410);if(mag>127)mag=127;
@@ -342,11 +343,15 @@ static void input(uint8_t *p)
   }
 #else
   /* Drawn B is owned by Tonfa Steps (never native GS roll 1/6, 1/13, 1/14).
-   * Drawn R+Y is EX Evade (never sheathe); Y alone still keeps CID_SHEATHE (3u<<13). */
+   * Drawn Y while Guard (R) is held never sheathes (D115: R+Y retired); Y alone keeps CID_SHEATHE (3u<<13). */
   FIELD(uint32_t,p,0x1414)&=~((1u<<4)|(1u<<24));
   FIELD(uint32_t,p,0x1418)&=~((1u<<6)|(3u<<17));
   if((pad.held&rm)||(s->enabled&&s->group==0&&s->action==200))FIELD(uint32_t,p,0x1414)&=~(3u<<13);
 #endif
+  /* D115: Drawn ZR (0x65fa04()) is Tonfa EX Evade; clear GU Hunter Art 3
+   * (system id 0x42, bit 2 of p+0x143c set by slot 138 0x2a7c34 -> 0x285ea0)
+   * without touching camera bits (+0x1434) or Item Bar. */
+  if(pad.trig&zm)FIELD(uint32_t,p,0x143c)&=~(1u<<2);
   if(s->enabled){ /* VM owns source cancels; no native single-button steal. */
    /* HF1 (DECISIONS 95): clear only the class ids +0x1424..+0x1433 (0x285e54).
     * The system ids +0x1434..+0x1443 (0x285ea0) hold the camera directions 1..4

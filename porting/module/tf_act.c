@@ -66,9 +66,10 @@ int tf_start(struct tf_state *s,unsigned action)
  if(action>=TF_ACTION_COUNT || !tf_actions[action].nsteps){s->fault=1;tf_notify(s,TF_FAULT,action,0);return 0;}
  if(!tf_can_start(s,1,action))return 0;
  unsigned preserve=s->ex_armed && action==87 && (s->action==91||s->action==92||s->action==93||s->action==140);
+ uint8_t keep_post44=s->post44_step && s->group==0 && (action==140u||action==49u);
  uint32_t next_generation=s->generation+1;
  tf_interrupt(s);if(s->generation!=next_generation)return 0;
- s->group=1;s->action=action;s->enabled=1;s->ex_armed=preserve;s->cursor=0;s->clock=0;
+ s->group=1;s->action=action;s->enabled=1;s->ex_armed=preserve;s->post44_step=keep_post44;s->cursor=0;s->clock=0;
  for(unsigned i=0;i<TF_EVENT_WORD_CAP;i++)s->events[i]=0;
  for(unsigned i=0;i<TF_CANCEL_CAP;i++)s->windows[i]=0;
  s->air_lifted=0;s->land_end=0;if(!tf_air_action(action))s->air=0;
@@ -107,7 +108,12 @@ int tf_dispatch(struct tf_state *s,unsigned tag)
    else if((uint16_t)(d->angle+0x6000)<0x4001)i=2;}
   target=dirs[tag-153][i];
   if(tag==153&&s->stamina<s->evade_cost)return 0;
-  if(tag==153||tag==158){if(!tf_can_start(s,0,target))return 0;tf_interrupt(s);s->group=0;s->action=target;tf_notify(s,TF_FINISH,target,0);return 1;}
+  if(tag==153||tag==158){
+   uint8_t from44=(tag==153u&&s->group==1&&s->action==44u);
+   if(!tf_can_start(s,0,target))return 0;
+   tf_interrupt(s);s->group=0;s->action=target;s->post44_step=from44;
+   tf_notify(s,TF_FINISH,target,0);return 1;
+  }
  }
  return tf_start(s,target);
 }

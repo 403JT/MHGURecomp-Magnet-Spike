@@ -33,6 +33,7 @@ static int scalar(uint32_t *r,unsigned field)
             r[R0]=et?(int16_t)FIELD(uint16_t,level,16+2*selector):0;
         }
         break;
+    case 5:r[R0]=(int16_t)level[14];break; /* D110: native 0xdbe74 sxth(ldrb level+0xe) */
     }
     return 1;
 }
@@ -44,6 +45,7 @@ int wp_L2_C2_AFFINITY_c(uint32_t *r){return scalar(r,1);}
 int wp_L2_C2_SHARPNESS_c(uint32_t *r){return scalar(r,2);}
 int wp_L2_C2_ELEMENT_TYPES_c(uint32_t *r){return scalar(r,3);}
 int wp_L2_C2_ELEMENT_VALUES_c(uint32_t *r){return scalar(r,4);}
+int wp_UI1_WEAPON_DEFENSE_c(uint32_t *r){return scalar(r,5);}
 int wp_L2_C2_COLOR_c(uint32_t *r)
 {
 #ifdef WP_TF_CATALOG

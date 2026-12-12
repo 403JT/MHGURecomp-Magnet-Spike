@@ -108,7 +108,7 @@ def main():
     checks['all_other_equipment_types_unchanged']=bool(unchanged)
     isolated=True
     for n in range(1,41):
-        h,r=e.hook('ms_tree_model_file_c',5,0,n);isolated &= h==1 and r[0]==0x10b00+n-1
+        h,r=e.hook('ms_tree_model_file_c',5,0,n);isolated &= h==1 and r[0]==0x1f100+n-1
         h,r=e.hook('ms_tree_model_file_c',5,1,n);isolated &= h==1 and r[0]==0
     checks['40_models_use_new_file_ids_without_native_collisions']=bool(isolated)
     checks['invalid_model_ids_are_rejected']=all(e.hook('ms_tree_model_file_c',5,0,n)[1][0]==0 for n in (0,41,0xffffffff))

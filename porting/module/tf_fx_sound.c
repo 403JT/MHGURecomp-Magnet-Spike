@@ -13,6 +13,13 @@
  *  - Hit-tier sounds hook existing 0x1802cc (0 new hook sites) for WP_TONFA only,
  *    posting we11 cues 544/545/546 and invoking native aux branch 0x180c84.
  *  - Decision 33: NO proc-8 / Elder-shiny effect exists or can be posted.
+ *  - VFX2: the engine builds a posted converted effect from its PEL record, whose transform mode decides where it goes.
+ *    The Tonfa records had mode 0 (follow the post's target); a world post has no target, so the effect was built at
+ *    the record position (the world origin) and nothing showed at the hunter or the monster. World posts now use
+ *    PEL records with transform mode 3 (tools/tonfa/build_fx.py world_tail: the engine copies the request's world
+ *    position into the effect), so they need no runtime help. The effects posted ATTACHED to the hunter (charge
+ *    flash / aura / launch, Kenbu hand auras, EX Evade) keep mode 0 and their proxy's child effects are moved to the
+ *    hunter's joint every tick (tf_fx_track_*; the same child move ms_act.c fx_follow does for the MS carriers).
  * GPL-3.0-or-later. */
 #include "ms.h"
 #include "tf_fx_sound.h"
@@ -199,9 +206,17 @@ static void tf_snd_log(const char *tag, uint32_t req, uint32_t mot, int frame)
 #endif
 }
 
+/* A joint-relative follow target (attached posts); NULL = a static world post at world_pos. */
+struct tf_fx_follow {
+ uint16_t joint;
+ int16_t ox, oy, oz;
+};
+static void tf_fx_track_add(uint8_t *p, void *h, uint32_t pel_id, const float *world_pos,
+                            const struct tf_fx_follow *fol);
+
 /* Area-stamped PEL post helper (fixes-matrix #1 & #2). */
 static void *tf_fx_post_raw(uint8_t *p, uint32_t pel_id, const float *world_pos,
-                            const float *rot_deg, void *attach_model)
+                            const float *rot_deg, void *attach_model, const struct tf_fx_follow *fol)
 {
  if (!p) return 0;
  void *pel = FIELD(void *, p, 0x3304);
@@ -236,6 +251,7 @@ static void *tf_fx_post_raw(uint8_t *p, uint32_t pel_id, const float *world_pos,
  void *h = MS_POST(p, pel, 1u, pel_id, req, 0);
  MS_REQ_DTOR(req);
  g_tf_fx_sound.last_pel_id = pel_id;
+ if (h) tf_fx_track_add(p, h, pel_id, world_pos, fol);
  return h;
 }
 
@@ -283,6 +299,117 @@ static void tf_yaw_offset_pos(const uint8_t *p, uint32_t joint, int16_t ox, int1
  out_pos[0] = FIELD(float, p, 0x40) + c * (float)ox + sn * (float)oz;
  out_pos[1] = FIELD(float, p, 0x44) + (float)oy;
  out_pos[2] = FIELD(float, p, 0x48) + c * (float)oz - sn * (float)ox;
+}
+
+/* Attached-effect tracker (VFX2). An effect posted attached to the hunter is created by the proxy's own start step AFTER
+ * the post, from a mode 0 PEL record (it follows the target but at the record's joint 0xffff = the hunter origin, not
+ * the bone the poster wants). The proxy's child effects (+0x150 / +0x154 when +0x158 == 0, count +0x15c, vtable
+ * 0x17317dc) take their position from child+0x40..0x4c, which is what MS_EFX_SET_POS (0x32a45c) writes; so every
+ * attached post is tracked and its children are moved to the requested joint (+ offset) on every tick of the owner.
+ * World posts are NOT tracked (tf_fx_track_add returns on fol == 0): their PEL records place them. A child pointer is
+ * validated on every write (the proxy keeps a stale child after its effect ended; writing through it crashed the
+ * guest in testing). */
+#define TF_FX_TRACK_CAP 64u
+#define TF_FX_TRACK_TTL 900u
+#define TF_FX_CHILD_VT 0x17317dcu
+
+struct tf_fx_track {
+ void *h;
+ uint8_t *owner;
+ uint16_t pel_id;
+ uint16_t age;
+ uint16_t joint;
+ int16_t ox, oy, oz;
+ uint8_t follow;
+ uint8_t used;
+ float pos[3];
+};
+static struct tf_fx_track s_fx_track[TF_FX_TRACK_CAP];
+
+static void tf_fx_track_add(uint8_t *p, void *h, uint32_t pel_id, const float *world_pos,
+                            const struct tf_fx_follow *fol)
+{
+ struct tf_fx_track *t = 0;
+ /* World posts are placed by the PEL record tail (transform mode 3, build_fx.py world_tail); only effects attached to
+  * the hunter (fol != 0) are moved here. */
+ if (!fol) return;
+ for (unsigned i = 0; i < TF_FX_TRACK_CAP; i++) {
+  if (!s_fx_track[i].used) { t = &s_fx_track[i]; break; }
+ }
+ if (!t) {
+  /* Full: take over the oldest entry (its effect then stays where the engine put it). */
+  t = &s_fx_track[0];
+  for (unsigned i = 1; i < TF_FX_TRACK_CAP; i++) {
+   if (s_fx_track[i].age > t->age) t = &s_fx_track[i];
+  }
+  if (g_tf_fx_sound.fx_track_dropped != 0xffffffffu) g_tf_fx_sound.fx_track_dropped++;
+ }
+ t->h = h;
+ t->owner = p;
+ t->pel_id = (uint16_t)pel_id;
+ t->age = 0u;
+ t->used = 1u;
+ if (fol) {
+  t->follow = 1u;
+  t->joint = fol->joint;
+  t->ox = fol->ox;
+  t->oy = fol->oy;
+  t->oz = fol->oz;
+  t->pos[0] = t->pos[1] = t->pos[2] = 0.0f;
+ } else {
+  t->follow = 0u;
+  t->joint = 0xffffu;
+  t->ox = t->oy = t->oz = 0;
+  if (world_pos) {
+   t->pos[0] = world_pos[0];
+   t->pos[1] = world_pos[1];
+   t->pos[2] = world_pos[2];
+  } else {
+   /* No target at all: put it on the hunter (never leave it at the world origin). */
+   t->follow = 1u;
+  }
+ }
+ if (g_tf_fx_sound.fx_tracked != 0xffffffffu) g_tf_fx_sound.fx_tracked++;
+}
+
+static unsigned tf_fx_move_children(void *h, const float *pos)
+{
+ uint8_t *hp = (uint8_t *)h;
+ unsigned moved = 0u;
+ if (FIELD(uint8_t, hp, 0x158) != 0u) return 0u;
+ uint32_t kids = FIELD(uint32_t, hp, 0x15c);
+ for (uint32_t k = 0; k < 2u && k < kids; k++) {
+  uint32_t e = FIELD(uint32_t, hp, 0x150 + 4u * k);
+  if (!tf_fx_ptr_ok(e) || FIELD(uint32_t, e, 0) != MAIN(TF_FX_CHILD_VT)) continue;
+  FIELD(float, e, 0x40) = pos[0];
+  FIELD(float, e, 0x44) = pos[1];
+  FIELD(float, e, 0x48) = pos[2];
+  FIELD(float, e, 0x4c) = 0.0f;
+  moved++;
+ }
+ return moved;
+}
+
+/* Once per tick per hunter (cb32): move the tracked effects that hunter posted. */
+static void tf_fx_track_tick(uint8_t *owner)
+{
+ for (unsigned i = 0; i < TF_FX_TRACK_CAP; i++) {
+  struct tf_fx_track *t = &s_fx_track[i];
+  if (!t->used || t->owner != owner) continue;
+  if (t->age >= TF_FX_TRACK_TTL || !tf_fx_mine(t->h, t->pel_id)) {
+   t->used = 0u;
+   t->h = 0;
+   continue;
+  }
+  if (t->age != 0xffffu) t->age++;
+  float fpos[3], frot[3];
+  const float *pos = t->pos;
+  if (t->follow) {
+   tf_yaw_offset_pos(owner, t->joint, t->ox, t->oy, t->oz, 0, fpos, frot);
+   pos = fpos;
+  }
+  if (tf_fx_move_children(t->h, pos) && g_tf_fx_sound.fx_track_moves != 0xffffffffu) g_tf_fx_sound.fx_track_moves++;
+ }
 }
 
 static void tf_fx_clear_hand_auras(struct tf_fx_hunter *h)
@@ -443,12 +570,25 @@ void *tf_fx_post_code(struct tf_state *s, unsigned code_id, const float *pos, co
 
  void *first = 0;
  for (uint32_t r = 0; r < c->pel_count; r++) {
-  void *x = tf_fx_post_raw(p, (uint32_t)c->pel_id + r, use_pos, use_rot, attach);
+  struct tf_fx_follow fol;
+  fol.joint = c->gu_joint;
+  fol.ox = c->off_x;
+  fol.oy = c->off_y;
+  fol.oz = c->off_z;
+  void *x = tf_fx_post_raw(p, (uint32_t)c->pel_id + r, use_pos, use_rot, attach, attach ? &fol : 0);
   if (!first) first = x;
   if (x && g_tf_fx_sound.code_fx_posted != 0xffffffffu) g_tf_fx_sound.code_fx_posted++;
  }
  if (first) tf_fx_log("code", code_id, c->pel_id, (uint32_t)(uintptr_t)first);
  return first;
+}
+
+/* VFX3: Ryuki monster-side effects. The 15 TF_FXR_* kinds are the contiguous TF_FX_RYUKI_HIT_GREEN..TAIL_SPLASH codes. */
+_Static_assert(TF_FX_RYUKI_TAIL_SPLASH - TF_FX_RYUKI_HIT_GREEN + 1 == TF_FXR_COUNT, "Ryuki FX kinds");
+void *tf_fx_post_ryuki(struct tf_state *s, unsigned kind, const float *pos)
+{
+ if (!s || !pos || kind >= TF_FXR_COUNT) return 0;
+ return tf_fx_post_code(s, TF_FX_RYUKI_HIT_GREEN + kind, pos, 0);
 }
 
 static void tf_fx_post_both_hands(struct tf_state *s, struct tf_fx_hunter *h,
@@ -463,12 +603,15 @@ static void tf_fx_post_both_hands(struct tf_state *s, struct tf_fx_hunter *h,
  for (unsigned side = 0; side < 2u; side++) {
   uint8_t *w = FIELD(uint8_t *, p, 0x23a0u + 4u * side);
   void *x = 0;
+  struct tf_fx_follow fol;
+  fol.joint = side == 0u ? 8u : 12u;
+  fol.ox = fol.oy = fol.oz = 0;
   if (w) {
-   x = tf_fx_post_raw(p, c->pel_id, 0, 0, w);
+   x = tf_fx_post_raw(p, c->pel_id, 0, 0, w, &fol);
   } else {
    float pos[3], rot[3];
-   tf_yaw_offset_pos(p, side == 0u ? 8u : 12u, 0, 0, 0, 0, pos, rot);
-   x = tf_fx_post_raw(p, c->pel_id, pos, rot, p);
+   tf_yaw_offset_pos(p, fol.joint, 0, 0, 0, 0, pos, rot);
+   x = tf_fx_post_raw(p, c->pel_id, pos, rot, p, &fol);
   }
   if (x) {
    h->hand_aura_h[side] = x;
@@ -542,14 +685,19 @@ static void tf_motion_fx_tick(uint8_t *p, struct tf_fx_hunter *h)
    uint32_t id = (uint32_t)row->pel_id + r;
    void *x = 0;
    if (row->mode == 1u) {
-    x = tf_fx_post_raw(p, id, 0, 0, p);
+    struct tf_fx_follow fol;
+    fol.joint = row->gu_joint;
+    fol.ox = row->off_x;
+    fol.oy = row->off_y;
+    fol.oz = row->off_z;
+    x = tf_fx_post_raw(p, id, 0, 0, p, &fol);
    } else {
     float pos[3], rot[3];
     int use_joint = (row->mode == 0u);
     tf_yaw_offset_pos(p, row->gu_joint, row->off_x, row->off_y, row->off_z, use_joint, pos, rot);
     if (row->mode == 2u || row->mode == 3u) pos[1] = MS_GROUND_Y(p);
     if (row->mode == 3u || row->mode == 5u) rot[1] += 90.0f;
-    x = tf_fx_post_raw(p, id, pos, rot, 0);
+    x = tf_fx_post_raw(p, id, pos, rot, 0, 0);
    }
    if (!first) first = x;
    if (x && g_tf_fx_sound.motion_fx_posted != 0xffffffffu) g_tf_fx_sound.motion_fx_posted++;
@@ -787,6 +935,7 @@ static int tf_fx_cb32(struct tf_state *s, unsigned k, unsigned p_arg, const void
  (void)k; (void)p_arg; (void)data;
  if (!s || !s->owner) return 0;
  if (g_tf_fx_sound.cb32_ticks != 0xffffffffu) g_tf_fx_sound.cb32_ticks++;
+ tf_fx_track_tick(s->owner);
  tf_fx_kill_tick();
  struct tf_fx_hunter *h = tf_fx_hunter_of(s);
  if (!h) return 1;
@@ -897,4 +1046,6 @@ void tf_fx_sound_on_kaihou(struct tf_state *s, unsigned mv) { (void)s; (void)mv;
 int tf_local_hit_sound_c(uint32_t *regs) { (void)regs; return 0; }
 void *tf_fx_post_code(struct tf_state *s, unsigned code_id, const float *pos, const float *rot_deg)
 { (void)s; (void)code_id; (void)pos; (void)rot_deg; return 0; }
+void *tf_fx_post_ryuki(struct tf_state *s, unsigned kind, const float *pos)
+{ (void)s; (void)kind; (void)pos; return 0; }
 #endif

@@ -17,6 +17,32 @@ int tf_condition(const struct tf_state *s,unsigned id)
  default:return -1;
  }
 }
+/* D92 + D107 + D108 targeted exit-timing delays (source 60 Hz frames):
+ * D92: +12 f on Charge/Thrust Lv2-3 finishers (89/90/96/97/131/132),
+ *      +9 f on Air Combo 3 (54) step-0 exits, +8 f on Special 5 Throw & Spin (69/21) end exits.
+ * D107: +12 f on Long Basic 5 Charge Lv3 (51/135). Basic pokes untouched.
+ * D108: +14 f on Mode Switch (35/39) -> attack (14/19; 0 f on step/jump/EX/Kenbu);
+ *       +36 f on 140->98/127 and +34 f on 49->64/65/66 ONLY when step cancelled
+ *       Continuous Pile Thrust 44 (0 f on plain step, double-step, or other moves).
+ * D117: all three D106 air re-entry waits (40..43/114..117, 149..152, 34) removed;
+ *       those actions return to their raw gen42 (v0.3.0-beta.1) cancel timing (0 f delay). */
+static unsigned tf_exit_delay_frames(const struct tf_state *s,unsigned action,const TfCancel *c)
+{
+ if(c->go_open.kind!=0)return 0;
+ if(action==89||action==90||action==96||action==97||action==131||action==132||action==51||action==135)
+  return c->go_open.frame>0?12u:0u;
+ if(action==54)
+  return (c->go_open.step==0&&c->go_open.frame>0)?9u:0u;
+ if(action==69||action==21)
+  return c->go_open.frame>=100?8u:0u;
+ if((action==35||action==39)&&c->go_open.step==0)
+  return (c->next==14||c->next==19)?14u:0u;
+ if(s->post44_step&&action==140&&c->go_open.step==0)
+  return (c->next==98||c->next==127)?36u:0u;
+ if(s->post44_step&&action==49&&c->go_open.step==0)
+  return (c->next==64||c->next==65||c->next==66)?34u:0u;
+ return 0u;
+}
 int tf_cancel_pass(struct tf_state *s,uint32_t input,unsigned guard)
 {
  if(!s->sample.active)return -1;
@@ -25,10 +51,15 @@ int tf_cancel_pass(struct tf_state *s,uint32_t input,unsigned guard)
  uint32_t available=0,active=0;int status[TF_CANCEL_CAP];
  for(unsigned i=0;i<a->ncancels;i++){
   const TfCancel *c=&tf_cancels[a->cancel0+i];
+  unsigned delay=tf_exit_delay_frames(s,s->action,c);
+  unsigned delay_bo=delay&&c->buffer_open.kind==0&&c->buffer_open.step==c->go_open.step&&c->buffer_open.frame==c->go_open.frame;
   const TfTime *ts[]={&c->buffer_open,&c->buffer_close,&c->go_open,&c->go_close};
   for(unsigned n=0;n<4;n+=2){
    unsigned j=(s->windows[i]&(1u<<n))?n+1:n;
-   if(!(s->windows[i]&(1u<<j))){int r=tf_reached(ts[j],&s->sample);
+   if(!(s->windows[i]&(1u<<j))){
+    TfTime adj=*ts[j];
+    if(delay&&(j==2||(j==0&&delay_bo)))adj.frame=(uint16_t)(adj.frame+delay);
+    int r=tf_reached(&adj,&s->sample);
     if(r<0){s->fault=1;tf_notify(s,TF_FAULT,0x208,ts[j]);return -1;}
     if(r)s->windows[i]|=1u<<j;}
   }
@@ -77,13 +108,14 @@ int tf_cancel_pass(struct tf_state *s,uint32_t input,unsigned guard)
 }
 uint32_t tf_translate(const struct tf_pad *p)
 {
- unsigned r=p->r_option?0x800:0x40,h=p->held,t=p->trig;
+ unsigned r=p->r_option?0x800:0x40,zr=p->r_option?0x40:0x800,h=p->held,t=p->trig;
  unsigned rh=!!(h&r),chord=!!(p->combo&0x40);
  uint32_t out=0;
  /* Chords consume single attacks even if the requested move cannot execute. */
  if(chord || ((h&0x120)==0x120&&(t&0x120)))out=1u<<(rh?19:5);
- else if(rh&&(h&0x10)&&(t&(0x10|r))){
-  /* 18 is undirected EX; 13..16 source direction-specific requests.
+ else if(t&zr){
+  /* D115: EX Evade is single-button ZR (0x65fa04(), inverse of 0x65f93c() Guard);
+   * R+Y is retired. 18 is undirected EX; 13..16 source direction-specific requests.
    * Decision 56 (FUN_113280d0): centred stick (<80) defaults to Forward EX (18 | 13). */
   unsigned i=13;
   if(p->magnitude>=80){

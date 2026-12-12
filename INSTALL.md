@@ -1,4 +1,4 @@
-# Install Magnet Spike + Tonfa — v0.2.0-beta.1
+# Install Magnet Spike + Tonfa — v0.4.3
 
 ## Before installing
 
@@ -14,7 +14,7 @@
 
 ## Install
 
-1. Download **`Magnet-Spike-Tonfa-v0.2.0-beta.1.zip`**.
+1. Download **`Magnet-Spike-Tonfa-v0.4.3.zip`**.
 2. Extract it and copy its **`Magnet-Spike`** folder into MHGURecomp's `mods` folder:
 
    ```text
@@ -45,18 +45,21 @@
 Do not copy anything into `data/exefs` or `data/romfs`. Keep the base game files
 untouched.
 
-## Updating from Magnet Spike v0.1.0-beta.7.5 (or earlier betas)
+## Updating from v0.4.2 (or v0.4.1 / or v0.4.0-beta.1 / v0.3.0-beta.1 / v0.2.0-beta.1 / v0.1.0-beta.7.5)
 
 1. Close MHGURecomp and make a fresh backup of your save folder.
 2. Move your old `mods/Magnet-Spike` folder out of `mods/`.
-3. Copy the new `Magnet-Spike` folder from `Magnet-Spike-Tonfa-v0.2.0-beta.1.zip`
+3. Copy the new `Magnet-Spike` folder from `Magnet-Spike-Tonfa-v0.4.3.zip`
    into `mods/` (keep only one copy enabled) and restart.
 
-- **Existing Magnet Spike saves load unchanged.** All 136 Magnet Spike weapon IDs,
-  recipes, stats, sharpness, models, and the beta.7.5 Finishing Slash extra-hit fix
-  are preserved — no recrafting or save editing is needed.
-- **Old Tonfa test-kit saves** containing the prototype *Faial Vishna* item keep
-  working as before; the prototype is never handed out to new saves and is not
+- **Saves are unchanged and no weapon needs recrafting.** All 204 Tonfa type-25 family
+  rows and item IDs, all 124 enabled / 80 disabled family IDs, all 58 forge and 842
+  upgrade recipes, and all 136 Magnet Spike weapon families keep their exact IDs and
+  models from earlier releases (the weapon, item and recipe data are identical to
+  v0.4.1); existing Tonfas pick up the new effects without recrafting. Damage and item stats remain unchanged from v0.4.2.
+- **Controls are unchanged from v0.4.2:** EX Evade is `ZR` (see `CONTROLS.md`).
+- **Old Tonfa test-kit saves** containing the prototype *Faial Vishna* item `(12, 137)`
+  keep working as before; the prototype is never handed out to new saves and is not
   converted automatically.
 
 ## Safe uninstall / rollback (read before removing the mod!)

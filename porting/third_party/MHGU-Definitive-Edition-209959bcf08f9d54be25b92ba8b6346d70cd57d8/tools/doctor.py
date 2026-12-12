@@ -36,7 +36,7 @@ MS_INPUTS = [('dump/mhf/' + p, 'Magnet Spike: ' + w) for p, w in (
     ('motion/w13.aan', 'MHF w13 body motions'), ('motion/w13w.aan', 'MHF w13 weapon motions'),
     ('player/m_editpl.fskl', 'MHF player skeleton'), ('player/m_editpl.0.bin', 'MHF player model'),
     ('zz/mhfdat.dec.bin', 'MHF-Z mhfdat, decoded'), ('zz/mhfsdt.dec.bin', 'MHF-Z mhfsdt, decoded'),
-    ('ui/mhf_90c_04.png', 'MHF-Z HUD art'),
+    ('ui/mhf_90c_04.png', 'MHF-Z HUD art'), ('ui/mhf_90c_20.bin', 'MHF-Z HUD sprites and animations'),
     ('weapon/wk[0-9]*/0.fmod', 'MHF weapon models'))]
 
 failed = 0

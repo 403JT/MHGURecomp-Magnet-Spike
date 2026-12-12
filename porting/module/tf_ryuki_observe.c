@@ -9,6 +9,7 @@
 #include "tf_kaihou_delivery.h"
 #endif
 #include "tf_enemy.h"
+#include "tf_fx_sound.h"
 #include "tf_procs.h"
 #include "tf_hits.h"
 #include "tf_mechanics.h"
@@ -52,6 +53,8 @@ typedef struct {uint32_t hunter,token,arm[2],action_gen[2],hit[2],event[2],emiss
 typedef struct {uint32_t arm,stamp,emission;} Accepted;
 static Life lives[10];static Owner owners[4];static TfRyVolume volumes[256];
 static Accepted accepted[4][2][10][8];
+/* VFX3: the hurt-volume row (+1) of each monster part's latest accepted hit; the key (arm,stamp) of a finisher contact's effect. */
+static uint16_t last_row[10][8];static uint32_t fin_fx_key[4][2];
 static uint32_t initialized,quest=1,spawn,token,serial,frame,tick,remainder,dt,last_mon,town;
 static unsigned finisher_row(unsigned hit){return hit==12u||hit==14u||hit==27u||hit==28u;}
 #define NATIVE_SKIP_BASE 200u
@@ -137,7 +140,79 @@ static int kyomei(const TfRyEnemy *s,const TfRyNonce *n,unsigned ticks){(void)ti
   if(hunter&&FIELD(uint8_t,p,0x1054)==s->area){tf_mechanics_kyomei(hunter,s->locked_count);counters[41]++;}}
  return 1;
 }
-static int effect(const TfRyEnemy *s,const TfRyBucket *b,unsigned id){(void)s;counters[42]=id;counters[43]=b->part;return 0;}
+/* VFX3: Ryuki monster-side effects (Frontier FX 32..46). Every one is a world post at a point ON the monster, found from
+ * the monster's own hurt volumes: bodydata rows (FN 0x710b0, 44 B, until bone 0xffff) built into world shapes by
+ * FN 0x16de70 (the recipe of the Magnet Spike marker shot), then the point of the shape's surface toward the hunter. */
+struct shape_in{int16_t a,b,shape;uint16_t flag;float radius;uint32_t pad0;float o1[4],o2[4];uint8_t attach,pad1[3];float scale;};
+typedef int (*shape_fn)(uint32_t,void *,struct shape_in *,float *);
+#define FX_LIFT 15.0f /* cm in front of the surface, so the effect is not buried in the mesh */
+static float ry_root(float x){float r;__asm__("vsqrt.f32 %0, %1":"=t"(r):"t"(x));return r;}
+static int row_shape(uint8_t *m,uint8_t *r,float out[12]){
+ uint16_t fl=FIELD(uint16_t,r,0xa);struct shape_in in;zero(&in,sizeof in);
+ in.a=FIELD(int16_t,r,0);in.b=FIELD(int16_t,r,2);in.shape=FIELD(int16_t,r,4);in.flag=(uint16_t)((fl>>12)&1u);in.radius=FIELD(float,r,16);
+ for(unsigned k=0;k<3;k++){in.o1[k]=FIELD(float,r,20+4*k);in.o2[k]=FIELD(float,r,32+4*k);}
+ in.attach=1;in.scale=1.0f;for(unsigned k=0;k<12;k++)out[k]=0.0f;
+ return FN(shape_fn,0x16de70)((fl&0x1fffu)>>12,m,&in,out);
+}
+/* the point of a shape's surface toward `to`; returns the squared distance from `to` to that axis */
+static float surface_point(const float o[12],int ty,const float *to,float out[3]){
+ const float *p0=o,*p1=ty==1?o:o+4;float d[3],w[3],dd=0.0f,wd=0.0f,t=0.0f,ax[3],n[3],l2=0.0f;
+ for(unsigned k=0;k<3;k++){d[k]=p1[k]-p0[k];w[k]=to[k]-p0[k];dd+=d[k]*d[k];wd+=w[k]*d[k];}
+ if(dd>1e-6f){t=wd/dd;t=t<0.0f?0.0f:t>1.0f?1.0f:t;}
+ for(unsigned k=0;k<3;k++){ax[k]=p0[k]+d[k]*t;n[k]=to[k]-ax[k];l2+=n[k]*n[k];}
+ float l=ry_root(l2);
+ for(unsigned k=0;k<3;k++)out[k]=l>1.0f?ax[k]+n[k]/l*(o[8]+FX_LIFT):ax[k];
+ return l2;
+}
+/* part == 0xffffffff: any part. hint: the preferred row (a part's last hit), else the row nearest to `to`. */
+static int part_point(uint32_t mon,unsigned part,unsigned hint,const float *to,float out[3]){
+ if(member(mon)<0)return 0; /* only a live manager member */
+ typedef uint8_t *(*body_fn)(void *);uint8_t *m=(void *)(uintptr_t)mon;uint8_t *body=FN(body_fn,0x710b0)(m);
+ if(!pointer((uint32_t)(uintptr_t)body))return 0;
+ float best=1e30f;int found=0;
+ for(unsigned n=0;n<256;n++){
+  uint8_t *r=body+44*n;if(FIELD(uint16_t,r,0)==0xffffu)break;
+  if(FIELD(uint16_t,r,0xa)&0x100u)continue; /* push-only record */
+  if(part!=0xffffffffu&&r[8]!=part)continue;
+  float o[12],p[3];int ty=row_shape(m,r,o);if(!ty)continue;
+  float d=surface_point(o,ty,to,p);
+  if(n==hint||d<best){if(n!=hint)best=d;for(unsigned k=0;k<3;k++)out[k]=p[k];found=1;}
+  if(n==hint)break; /* the hinted row wins outright */
+ }
+ return found;
+}
+/* The local Tonfa hunter standing in `area`. */
+static struct tf_state *fx_hunter(unsigned area){
+ for(unsigned i=0;i<4;i++)if(owners[i].hunter&&pointer(owners[i].hunter)){
+  uint8_t *p=(void *)(uintptr_t)owners[i].hunter;if(!MS_IS_LOCAL(p)||FIELD(uint8_t,p,0x1054)!=area)continue;
+  struct tf_state *h=wp_tf_find(p);if(h&&h->owner==p)return h;}
+ return 0;
+}
+static int fx_post(uint32_t mon,unsigned area,unsigned part,unsigned hint,unsigned kind){
+ struct tf_state *h=fx_hunter(area);if(!h){counters[70]++;return 0;}
+ uint8_t *hp=(void *)h->owner;float to[3]={FIELD(float,hp,0x40),FIELD(float,hp,0x44)+90.0f,FIELD(float,hp,0x48)},at[3];
+ if(!part_point(mon,part,hint,to,at)){counters[71]++;return 0;}
+ void *x=tf_fx_post_ryuki(h,kind,at);counters[72]++;if(x)counters[73]++;
+#ifndef WP_TF_RELEASE
+ if(counters[72]<=600u)logf("tonfa-ryuki-fx: f=%u kind=%u part=%u at=%d %d %d posted=%u",frame,kind,part,(int)at[0],(int)at[1],(int)at[2],x?1u:0u);
+#endif
+ return 1;
+}
+static int effect(const TfRyEnemy *s,const TfRyBucket *b,unsigned id){
+ counters[42]=id;counters[43]=b->part;unsigned kind;
+ switch(id){
+ case TF_RY_GREEN:kind=TF_FXR_HIT_GREEN;break;
+ case TF_RY_YELLOW:kind=TF_FXR_HIT_YELLOW;break;
+ case TF_RY_RED:kind=TF_FXR_HIT_RED;break;
+ case TF_RY_READY:kind=TF_FXR_READY;break;
+ case TF_RY_LOCK_FX:kind=TF_FXR_LOCKON;break;
+ case TF_RY_PULSE:kind=TF_FXR_COUNTDOWN;break;
+ case TF_RY_DETONATE:kind=TF_FXR_DETONATE;break;
+ default:return 0;}
+ if(kind==TF_FXR_COUNT)return 1; /* nothing to show */
+ int slot=member(s->key.enemy);unsigned hint=slot>=0&&b->part<8&&last_row[slot][b->part]?last_row[slot][b->part]-1u:0xffffffffu;
+ return fx_post(s->key.enemy,s->area,b->part,hint,kind);
+}
 static int hud(const TfRyEnemy *s,const TfRyBucket *b){(void)s;(void)b;return 0;}
 static int release_fx(const TfRyEnemy *s){(void)s;return 1;} /* No FX allocated. */
 void tf_ryuki_observe_init(void){if(initialized)return;initialized=1;
@@ -165,7 +240,7 @@ void tf_ryuki_observe_clock(struct tf_state *s,float gu){if(!s||!s->owner||!MS_I
  /* Quest incarnation ends here: no delayed hit, clone or nonce survives it. */
  tf_kaihou_delivery_init();tf_ryuki_delivery_init();
 #endif
- if(quest!=0xffffffffu)quest++;tf_enemy_quest(quest);zero(lives,sizeof lives);zero(owners,sizeof owners);zero(accepted,sizeof accepted);}publish(0);return;}
+ if(quest!=0xffffffffu)quest++;tf_enemy_quest(quest);zero(lives,sizeof lives);zero(owners,sizeof owners);zero(accepted,sizeof accepted);zero(last_row,sizeof last_row);zero(fin_fx_key,sizeof fin_fx_key);}publish(0);return;}
  town=0;if(!(gu>=0.0f&&gu<=60.0f)){counters[61]++;return;}
  if(frame==0xffffffffu)return;frame++;dt=(uint32_t)(gu*65536.0f+0.5f);uint32_t sum=remainder+dt;tick+=sum/131072u;remainder=sum%131072u;
  owner(s,1);for(unsigned i=0;i<10;i++)if(lives[i].key.enemy)tf_enemy_tick(lives[i].key.enemy);
@@ -189,6 +264,7 @@ void tf_ryuki_observe_destroy(uint32_t mon){
     for (unsigned i = 0; i < 10; i++)
         if (lives[i].key.enemy == mon) {
             zero(lives + i, sizeof lives[i]);
+            zero(last_row[i], sizeof last_row[i]);
             counters[56]++;
         }
 }
@@ -296,6 +372,7 @@ void tf_ryuki_observe_native(unsigned route,const uint32_t *r,const uint32_t *sp
   o->stamp[slot]=stamp;o->stamped[slot]=1;
  }
  int mon_slot=member(mon);if(mon_slot<0){native_skip(20,route,attack);return;}
+ last_row[mon_slot][volumes[volume].part&7u]=(uint16_t)(volume+1u);
  Accepted *seen=&accepted[o-owners][slot][mon_slot][volumes[volume].part];
  if(seen->arm!=o->arm[bind]||seen->stamp!=stamp){if(serial==0xffffffffu){native_skip(21,route,attack);return;}*seen=(Accepted){o->arm[bind],stamp,++serial};}
  o->emission[slot]=seen->emission;
@@ -353,6 +430,10 @@ void tf_ryuki_observe_finisher_contact(struct tf_state *s,unsigned slot,unsigned
    if(v->value.active&&v->value.part==b->part){part=b->part;vol=v->value.volume;hz=v->value.hz;break;}
   }
  }
+ /* VFX3: the finisher's own contact flash, once per contact (arm, stamp), on the first ready part or else the volume nearest the hunter. */
+ {uint32_t key=(o->arm[bind]<<16)^stamp^0x80000000u;unsigned oi=(unsigned)(o-owners);
+  if(oi<4u&&fin_fx_key[oi][bind]!=key){fin_fx_key[oi][bind]=key;
+   int pslot=member(mon);fx_post(mon,live.area,ready?part:0xffffffffu,ready&&pslot>=0&&part<8u&&last_row[pslot][part]?last_row[pslot][part]-1u:0xffffffffu,TF_FXR_FINISHER);}}
  if(!ready||!vol){finisher_note(FINISHER_BASE+2u,mon,hit);publish(mon);return;}
  if(!o->stamped[bind]||stamp!=o->stamp[bind]){
   if(o->stamped[bind]&&(uint16_t)(stamp-o->stamp[bind])>=0x8000u){publish(mon);return;}

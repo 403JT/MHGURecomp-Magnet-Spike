@@ -15,8 +15,8 @@ struct ms_code_sound {
 #define MS_SOUND_DATA "ms_sound_data.inc"
 #endif
 #include MS_SOUND_DATA
-#define MS_SOUND_MODEL_ID 0x10a00u
-#define MS_SOUND_CLASS_ID 0x10a01u
+#define MS_SOUND_MODEL_ID 0x1f000u
+#define MS_SOUND_CLASS_ID 0x1f001u
 
 int ms_local_sound_file(uint32_t *regs)
 {

@@ -1,66 +1,47 @@
-# Magnet Spike v0.1.0-alpha.5
+# Magnet Spike + Tonfa — v0.4.3
 
-Combined release for **MHGU 1.4.0 English** using the built-in mod loader in
-**official Windows MHGURecomp 0.18.0**. This brings together the alpha.3 name-fix
-release, alpha.3 Glaive-aim release and the supplied alpha.4 motion-length-1 build.
-Install this one package in place of the older Magnet Spike versions.
+## What is new in v0.4.3
 
-## Included changes
+- Swing trails on regular Tonfa attacks: 88 arcs over 41 motion slots show a pale grey-white crescent at the swing frame. Watched live on action 14 (X) only; the other arcs use the same mechanism but were not individually watched. Frontier uses a pale-green ribbon; ours is the Great Sword crescent without tint. It stays where it was posted for about 25 frames instead of following the hunter.
 
-- All 13 requested weapon names now end in **Magnet Spike** instead of Great
-  Sword. Existing equipment receives the names automatically. Native Great
-  Sword names are unchanged. See [NAME_CHANGES.md](NAME_CHANGES.md).
-- Holding **ZR / right trigger** uses the normal third-person camera and the
-  native Insect Glaive pink centre cursor. **ZR+A / right face** fires the pin;
-  **ZR+X / top face** still performs attraction when its normal requirements
-  are met. The camera uses the normal right-stick settings. See
-  [GLAIVE_AIM.md](GLAIVE_AIM.md) and [CONTROLS.md](CONTROLS.md).
-- Fixes the reproduced stall in Magnetic Double Slash's late **X+A** follow-up:
-  its animation can now reach the frame that the action is waiting for.
-- Includes all four animation-length corrections from the supplied alpha.4.
-  Three other attacks now play their previously skipped opening animations:
-  an Impact Down Swipe variant, Impact Horizontal Swipe after Overhead
-  Horizontal, and the Cutting A attack from the stick move. Their attacks start
-  roughly **0.75–0.85 seconds later** than alpha.3. This is inherited from alpha.4,
-  not a new balance pass. See [MOTION_FIXES.md](MOTION_FIXES.md).
+- Colour fix for converted Model-unit effects, including the black shards, blue swirl, black sphere and blue lightning: 19 effect materials had their specular slot bound to the colour atlas.
 
-Also retains the earlier sharpness, sprint-roll, sheathed R+X+A guard-draw,
-interrupted-damage, state-ownership, quick-message suppression and remote-marker
-update fixes. Weapon IDs, crafting/upgrade trees, models, stats, damage values,
-combo links, recovery windows and gauge costs remain at the prior release
-values. Damage has not been retuned for the restored lead-ins.
+- Ryuki effects wired: green/yellow/red hit buildup, finisher contact, ready pulse, lock-on, countdown pulse and detonate.
+
+- Technical: seven of ten IPS patch files differ from v0.4.2 by accepted relocations only: 75 relocated words at 15 existing sites. The 102 hooks and 188 records are unchanged; no sites were added or removed and no record lengths changed.
 
 ## Validation
 
-The exact combined payload passed seven compiled regression groups, including
-all 408 name variants (13 corrected, 395 unchanged), smithy data, 148 aim checks,
-sprint-roll, guard-draw, interrupted damage and recovery. Independent conversion
-checks reproduce the supplied alpha.4 motion lists exactly and verify that only
-the four expected slots change from alpha.3. The frame-wait build guard also
-rejects the original one-frame stall condition.
+- Published generation **47**, snapshot `b36a2daa63387fe2d713e62b39a9d3f843e9003e323a0311c95d7f5e10212804`: five source files and one ARC changed from v0.4.2; 102 hooks / 188 records, zero new sites.
+- Release payload: 196 files, three fresh packaging builds equal the committed generation-47 pins.
+  - subsdk1: `262a4d0a64bf0443bd1c1d5fdd8e6dea49543cd02206369878e0d4472940cf83`
+  - IPS: `3fc644df8d3f71e5b96773153740b61aa505302c86e8fd0a866ed4c9e2839e3d` (11 accepted relocated words; all sites/lengths unchanged).
+- Offline gate: 170 unchanged contracts + 4 VFX3 contracts = 174 passed; 5/5 layer tests; 332/332 verification checks passed; no Magnet Spike regressions.
+- Save/item compatibility: 204 base rows, 1552 complete non-vtable level rows, 124 enabled/80 disabled IDs, 58 create/842 upgrade recipes unchanged; 193/194 RomFS files unchanged.
+- Extracted-zip live checks (muted, disposable saves):
+  - Kenbu/Kaihou: PASS (r043b-kenbu-elz-a2),057->125->058 and124-damage burst, 38 logged hits, noFATAL.
+  - HUD/EX: PASS (r043b-hud-ex-a1), both ZR evades, EX drops4.81->3.96 and3.99->3.14; Combo unchanged by evades and emptied only by its timer.
+  - ledge: PASS (r043-q721-ledge), exit0/noFATAL, source save/data unchanged, game closed and cache removed.
+  - ms313-town: PASS (r043-ms313-town), exit0/noFATAL, source save/data unchanged, game closed and cache removed.
+  - ms313-q404: PASS (r043-ms313-q404), exit0/noFATAL, source save/data unchanged, game closed and cache removed.
+  - msctrl-q404: PASS (r043b-msctrl-q404-a1), exit0/noFATAL, source save/data unchanged, game closed and cache removed.
+  - Swing arcs: PASS (r043b-swing-arcs-a1), gold save/quest404, no dummy; pale grey crescent visible beside hunter in x01/x11/x21/x31. MotionFX0->8, lastPEL3020, proxy_cap_drops0 and pel_null_drops0. Only action14/X individually watched.
+- Sound, effect and live-coverage limits are listed explicitly under Known gaps below.
 
-Fresh muted tests on official Windows 0.18.0 used disposable save copies. Both
-forms displayed the cursor, fired pins and completed their aiming attacks
-against a moving monster. Ordinary inputs entered the formerly stalled follow-up
-twice and recovered; targeted timelines verified all four restored motions
-advance and finish. Original saves and the tested mod files were unchanged.
-ZIP contents, source scope and SHA-256 checksums are checked during packaging.
+## Known gaps
 
-This remains an experimental alpha. The fresh merged tests use Guild style and
-controlled single-player fixtures; connected multiplayer, all six styles on the
-combined build, human assessment of the restored animation timing and a new full
-hunt are not claimed. The separate aim release had six-style testing; that is
-historical evidence. The reproduced follow-up stall is fixed, but other causes
-of freezes and the unconfirmed parry report are not ruled out.
+- Sounds were not added. Tonfa attacks have no hunter voice, footsteps, armour foley or system SE; only weapon cues play. MSS operations remain untraced and the test harness is muted.
 
-## Updating
+- Ryuki Head/Body/Tail proc visuals and mechanics are absent.
 
-Close MHGURecomp, back up your save, move the older Magnet-Spike mod folder out
-of mods, and install the **Magnet-Spike** folder from
-**Magnet-Spike-v0.1.0-alpha.5.zip**. Keep only one copy enabled. Existing Magnet
-Spike equipment needs no recrafting or save editing. Use the mod ZIP to play;
-the matching source ZIP is for developers. See [INSTALL.md](INSTALL.md).
+- Hand auras have not been seen in game.
 
-GitHub upload files: the mod ZIP, source ZIP, release-manifest.json,
-release-validation.json and SHA256SUMS.txt. This package preparation does not
-upload or publish the release.
+- Frontier effect features are not converted: F emitters, colour flag 0x40, mesh flipbooks and rotation curves. The 27 mesh animations are frozen to their first keyframe.
+
+- Charge, EX release and aerial ki blast have not been played live as complete moves.
+
+- Magnet Spike has the same specular colour bug. It is not fixed in this release; its effects live in ms-balance-pass.
+
+- Connected multiplayer and split screen remain untested. The 80 families requiring the second auxiliary animation bank remain disabled.
+
+Install/update and safe-uninstall instructions are in `INSTALL.md`.

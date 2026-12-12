@@ -1,14 +1,15 @@
-# Weapon audio restoration & upscaling (v0.1.0-beta.3)
+# Issues #4 and #5 fixes (v0.1.0-beta.4)
 
-See [AUDIO_UPSCALE.md](../../AUDIO_UPSCALE.md). These source files reproduce the 40 upscaled
-48 kHz Magnet Spike waves and the Beta 3 release archives locally from your own Frontier and
-beta.2 inputs. No game audio, converted assets, binaries, or captures are stored here.
+See [ISSUES_4_5_FIX.md](../../ISSUES_4_5_FIX.md). These scripts record the isolated workspace build,
+compiled ARM regression comparison, RomFS `ms_gun` single-byte patch, live MHGURecomp verification, and
+release packaging for v0.1.0-beta.4. No game assets, audio, textures, binaries, saves, or captures are stored here.
 
-- `dsp_encode_hq.c`: 16-iteration k-means LPC + exhaustive `8x13` `(coef, scale)` + width-16
-  trellis beam-search Nintendo DSP-ADPCM encoder (`rSoundSourceADPCM` v2).
-- `upscale_and_build.py`: clean `float32` Vorbis decode, DC/tail cleanup, look-ahead soft-knee
-  overshoot recovery, micro-transient clarity, 2x-oversampled coherent harmonic extension
-  (`13.2-21.8 kHz`), and HQ DSP-ADPCM encoding for all 40 waves.
-- `package_and_verify.py`: ARC patcher, 29 synthetic codec boundary tests, and 10 structural /
-  hash-scope verification checks.
-- `package_beta3.py`: assembles the five Beta 3 release attachments and runs `check_source_tree.py`.
+- `make_ws_beta4.py`, `run_build_beta4.py`, `run_tests_beta4.py`: isolated clean-room workspace builder and
+  regression comparison against v0.1.0-beta.3.
+- `patch_romfs_beta4.py`: applies the single-byte `effect\pl\w05\ms_gun` `EM17[+0x0c]` (`0x01 -> 0x00`)
+  fix to `w05.arc` (preserving all 383 other entries including all 40 Beta 3 upscaled sound waves) and removes
+  `resident_eng.arc`.
+- `repro_bugs_live.py`, `verify_beta4_live_combat.py`, `verify_beta4_spanish_attract.py`,
+  `verify_beta4_area_change.py`: muted live MHGURecomp verification scripts (disposable save copies only).
+- `package_beta4.py`: validates 3x clean-room determinism, assembles the five v0.1.0-beta.4 release attachments,
+  and runs `check_source_tree.py`.
