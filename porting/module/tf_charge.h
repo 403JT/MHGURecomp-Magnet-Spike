@@ -12,6 +12,7 @@ void tf_charge_enter(TfCharge *,unsigned previous,unsigned action);
 unsigned tf_kenbu_bucket(TfCharge *,uint32_t mon_id);
 void tf_kenbu_contact(TfCharge *,unsigned target);
 unsigned tf_kenbu_kaihou_contact(TfCharge *,unsigned bucket);
+unsigned tf_kenbu_kaihou_hp(unsigned tier_tag,unsigned weapon_raw);
 int tf_kenbu_swing_mv(unsigned swing,unsigned ex_buff);
 unsigned tf_kenbu_boom(const TfCharge *);
 unsigned tf_kenbu_aura(const TfCharge *);

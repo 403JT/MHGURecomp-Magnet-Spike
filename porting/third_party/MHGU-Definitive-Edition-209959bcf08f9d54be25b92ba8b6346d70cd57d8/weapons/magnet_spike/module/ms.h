@@ -7,13 +7,13 @@
 #include <stdint.h>
 #include "util.h"
 #include "game.h"
-#include "ms_recovery.h"
 
 enum { R0, R1, R2, R3, R4, R5, R12, LR };
 
 #define MS_CLASS 5u
 #define MS_TYPE 12u                 /* box equipment type = class + 7 */
 #define MS_PLAYERS 4
+#include "wp_core.h"
 
 /* Heap pointers differ between the recomp and the emulator used upstream.
  * Recomp's bounds are runtime/rt.h HEAP_BASE .. HEAP_BASE + HEAP_MAX.
@@ -38,6 +38,9 @@ struct ms_carrier { void *h[MS_FXH]; uint16_t id[MS_FXH]; float at[3], age; };  
                                        proxies, their PEL ids, the point they were posted at, updates since */
                                     /* when 0 step start, 1 frame, 2 never, 3 charge level >= lvl; id = MHF event */
 struct ms_action { uint16_t no; uint8_t mode, nsteps; uint16_t step0; uint8_t nevents; uint16_t ev0; };
+
+/* MHF's HUD timers (MS+0x59 / +0x7e / +0x7f and the FINISH burst's age): ticks since the event + 1, 0 = off */
+struct ms_hud { float clock, spend, bar[5], mash, press[2], finish; };
 
 /* per-hunter state: MHF's MS block (ext + 0x1c0, mechanics.md 3) and the player fields its code uses. Times in MHF
  * ticks (1/30 s) */
@@ -68,7 +71,7 @@ struct ms_state {
     float hold_v;                   /* ev33: ticks of zero velocity */
     float charge;                   /* P+0xb24: Triple Strike charge ticks */
     float step_t;                   /* ticks in the current step */
-    float action_clock, recovery_end; /* GU game frames; extra combo-end recovery */
+    float action_clock;             /* 60-Hz game frames of this action (cancel_windows.c exit rules) */
     uint8_t *mk_mon;                /* the monster the marker sticks to (0 none) */
     uint16_t mk_joint;              /* its joint (0xffff: the stand-in point, the origin + MARKER_Y) */
     uint8_t shot_on;                /* the marker shot in flight (MHF special #1) */
@@ -123,7 +126,11 @@ struct ms_state {
     uint16_t snd_code_first;
     uint8_t snd_fx13;
     float snd_guard_delay;
+    uint8_t leap_charged;           /* the Magnetic Pin leap (94 / 97) spent an active Magnetise: it may pin */
+    uint8_t mm_init;                /* ms_act.c: this hunter object has started the monster magnetisation table */
+    struct ms_hud hud;              /* ms_hud.c */
 };
+#define MS_QTE_WIN 70.0f            /* the pin struggle's success (MHF prm41: 70 % of the bar) */
 struct ms_state *ms_of(uint8_t *p);
 struct ms_state *ms_find(uint8_t *p);
 void ms_reset(struct ms_state *s);
@@ -234,13 +241,26 @@ typedef int (*ms_dirs_t)(void *p, uint32_t sources, uint32_t *dirs, int16_t *mag
  * classes call it (GS: ids 6 / 7 / 36, list 1), returned 0 for every id under class 5 (tests 3-5, GS's own flash 7
  * included). Posted straight through the player's wrapper 0x282548(unit, list handle, list, id, req, extra) ->
  * 0x53b500 -> 0x40978 with the class list handle +0x3304 (0x29adbc: file ID 0x162868c[class], class 5 = 0x89a =
- * effect\pel\pl\w05_000; extra 0 = none, null-checked in 0x42f08) */
+ * effect\pel\pl\w05_000; extra 0 = none, null-checked in 0x42f08).
+ * The request's area byte (req+0xc) decides whether the effect is DRAWN: 0x40978 stores it in the proxy (+0x1a4; flags
+ * +0x1a0 bit 0 = area gated, set by the proxy's ctor) and the proxy's update (0x43398, result in byte +0x18c) shows a
+ * gated one only while that area equals the current area (the game-state object's +0x49 when 0x3f8634 is true, i.e. its
+ * mode word +0x1c is 5 / 6 / 8, else +0x4d; 0xff never matches); a proxy with another area stays alive but is not drawn.
+ * A fresh request holds 0xfe, which 0x53b500 replaces with the unit's own area (+0x1054) in place, once; the hunter's
+ * reusable request (+0x2550) therefore keeps the area of its FIRST post, and only some of GU's own posts (0x279fd8,
+ * 0x6c59b8, 0x75317c: they write the current area into it just before posting; testers saw eating and drinking bring
+ * the effects back) refresh it. After a scene load every post made through it (and every post_at copy of its byte)
+ * carried the previous area and was not drawn until such a post happened. Every post sets the byte to the hunter's
+ * current area first (as ms_sound_post_at does). An effect posted earlier keeps the area it was posted with */
 typedef void *(*ms_post_t)(void *unit, void *pel, uint32_t list, uint32_t id, void *req, void *extra);
 #define MS_POST FN(ms_post_t, 0x282548)
+#define MS_UNIT_AREA(p) FIELD(uint8_t, (p), 0x1054)   /* a hunter's / monster's map area byte */
 static inline void *ms_post(uint8_t *p, uint32_t id, void *req)
 {
     void *pel = FIELD(void *, p, 0x3304);
-    return pel ? MS_POST(p, pel, 1, id, req, 0) : 0;
+    if (!pel) return 0;
+    FIELD(uint8_t, req, 0xc) = MS_UNIT_AREA(p);
+    return MS_POST(p, pel, 1, id, req, 0);
 }
 #define MS_EFFECT(p, id) ms_post((uint8_t *)(p), id, (uint8_t *)(p) + 0x2550)
 /* a converted MHF effect = id##_N PEL records from id (one per MHF base offset, msbuild FLASH_IDS); the first handle */
@@ -277,5 +297,8 @@ void ms_after_update(uint8_t *p);   /* ms_act.c: slot 45 (+0xb4) */
 void ms_aim_cam(uint8_t *p, void *out, int k);    /* ms_act.c: slot 260 (+0x410) */
 int ms_aim_cursor(uint8_t *p);                   /* slot 342 (+0x558): local native Glaive cursor */
 void ms_reticle(int frame);         /* ms_class.c: the scope HUD shows MHF's reticle frame (-1 = GU's) */
+void *ms_resource(uint32_t dti, const char *path);   /* ms_class.c: sResource load by path (adds a reference) */
+int ms_path_has(const uint8_t *res, const char *s);  /* ms_class.c: s appears in a resource's path */
+void ms_hud_ranges(uint8_t *p, struct ms_state *s, int *attract, int *repel);   /* ms_act.c */
 void ms_init(void);                 /* ms_class.c, from module_init */
 void ms_text_loaded(uint8_t *m, const char *name, uint32_t lang);           /* ms_class.c, from items.c */

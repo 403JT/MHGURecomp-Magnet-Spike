@@ -1,16 +1,20 @@
-"""mshud.py: the Magnet Spike's HUD gauge look (test 1: "the in-game HUD is the Charge Blade's").
+"""mshud.py: the Magnet Spike's HUD (beta 6: MHF's own Magnet Spike HUD) and its aim reticle.
 
-Class 5 drives the Charge Blade's gauge widget (build.py word 0x665b34; ms_class.c ms_hud: 5 phials = the magnet
-gauge's bars, colour = the mode). Its .gui (eng\\GUI\\01_quest\\hud\\hud14_chargeAx, quest_eng.arc) draws the vials
-and the shield from HD_hud00. This writes a copy of HD_hud00 with MHF's Magnet Spike HUD art (MHF-Z's UI bank
-dat/mhf_90c.bin.xbox, PNG 4, kept as dump/mhf/ui/mhf_90c_04.png) painted over them: the full vial = a gauge cell
-(MHF's cell frame, white inside: GU tints it), the empty vial = MHF's dark cell, the shield = MHF's horseshoe; the
-module points the gauge .gui's HD_hud00 entry at it while a Magnet Spike hunter owns the widget. The base is the HD UI
-mod's HD_hud00 when installed (the user's), else GU's.
+Class 5 drives the Charge Blade's gauge widget (build.py word 0x665b34). For a Magnet Spike hunter the module loads
+mhgu_de\\ms_hud.gui in place of that widget's layout (eng\\GUI\\01_quest\\hud\\hud14_chargeAx, quest_eng.arc) and
+drives it itself (module/ms_hud.c); Charge Blade hunters keep GU's. build() makes
+  romfs/nativeNX/mhgu_de/ms_hud.tex   MHF's HUD pieces rendered as MHF draws them (tools/mhfhud.py: dat/mhf_90c.bin
+                                      entry 20 over entry 4, the animations frame by frame) plus GU's X / A buttons
+  romfs/nativeNX/mhgu_de/ms_hud.gui   GU's gauge layout with one sprite per HUD layer appended to its last element,
+                                      that element moved to the screen's origin
+  gen/ms_hud.inc                      the frames' texture rectangles and screen offsets for the module
+The HUD (notes/mechanics.md "The HUD"): MHF 0x103399c0 (gauge, fill, dividers, attract / repel horseshoe, bar-spend
+flash, full-bar segments with fill burst and shimmer, both forms' Magnetise icons), 0x101bdba0 (the pin struggle bar),
+0x101be1e0 (the FINISH burst).
 
-  mshud.py [OUT.tex]      default: weapons/magnet_spike/romfs/nativeNX/mhgu_de/ms_hud00.tex
-  mshud.py reticle [DIR]  MHF's aim reticle on GU's scope HUD (build_reticle): DIR/ms_reticle{0,1,2}.tex, default
-                          weapons/magnet_spike/romfs/nativeNX/mhgu_de; prints the static check
+  mshud.py                  build()
+  mshud.py reticle [DIR]    MHF's aim reticle on GU's scope HUD (build_reticle): DIR/ms_reticle{0,1,2}.tex, default
+                            weapons/magnet_spike/romfs/nativeNX/mhgu_de; prints the static check
 """
 import os, struct, sys
 import numpy as np
@@ -23,6 +27,8 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import paths, tex, arcpack                                     # noqa: E402
 sys.path.append(paths.GU_PY)
 from romfs import RomFS                                       # noqa: E402
+sys.path.insert(0, HERE)
+import mhfhud, guilayout                                      # noqa: E402
 
 
 def gu_arc(data):
@@ -31,72 +37,289 @@ def gu_arc(data):
 
 HDUI_QUEST = os.path.expanduser('~/.config/Ryujinx/mods/contents/0100770008dd8000/HD UI v4/romfs/nativeNX/eng/arc/'
                                 'quest_eng.arc')
-TEX_PATH = 'eng\\GUI\\99_texture\\HD_hud00_BM_NOMIP'
 MHF_ART = os.path.join(ROOT, 'dump', 'mhf', 'ui', 'mhf_90c_04.png')
-OUT = os.path.join(WEAPON, 'romfs', 'nativeNX', 'mhgu_de', 'ms_hud00.tex')
+MHF_BANK = os.path.join(ROOT, 'dump', 'mhf', 'ui', 'mhf_90c_20.bin')
+ROMFS_DIR = os.path.join(WEAPON, 'romfs', 'nativeNX', 'mhgu_de')
+INC = os.path.join(WEAPON, 'gen', 'ms_hud.inc')
 
-# CB's pieces in HD_hud00 (2048 x 2048): a pixel inside each; the piece = its 8-connected opaque pixels (alpha > 16)
-CB = {'vial_full': (1071, 771), 'vial_empty': (1168, 771), 'shield_fill': (961, 1023), 'shield_frame': (1088, 1000)}
-# MHF's pieces in mhf_90c_04 (256 x 512): one gauge cell with its black frame, the grey horseshoe
-MHF_CELL = (127, 281, 151, 298)
-MHF_HORSESHOE = (221, 308, 255, 341)
+# ------------------------------------------------------------------------------------------------------------- placing
+# Screen positions (1280 x 720). MHF draws the gauge at (200, 40), right of its sharpness gauge; the user chose GU's
+# weapon-gauge place under the sharpness gauge (beta 6 decision), so everything MHF places from the gauge moves by
+# GAUGE - (200, 40), and the form icons take MHF's other arrangement beside the gauge (0x10339e06: x + 130, y 48). The
+# pin struggle and FINISH stay centred as MHF's.
+GAUGE = (104, 60)
+SEG = (GAUGE[0] + 27, GAUGE[1] + 15)          # full-bar segment 0; the others every 24 (0x10339c14)
+SHIMMER_Y = GAUGE[1] + 14                     # the shimmer quad, 21 x 12 (0x10339d7c)
+ICON = (GAUGE[0] + 157, GAUGE[1] + 8)         # Cutting's icon; Impact's 36 right
+PIN_BAR = (553, 354)                          # 0x101bdd11: the 174 x 13 bar centred
+PIN_BOX = (528, 305, 225, 30)                 # 0x101bdeda: the dark box behind the buttons
+BUTTONS = ((610, 308), (646, 308))            # GU's X and A, centred in that box (MHF shows its own glyphs there)
+FINISH = (650, 320)                           # 0x101be5a2
 
+# GU's button glyphs in GUI/02_common/font/button_festa_00_ID (the real 256 x 256 texture), 24 x 24
+GU_BUTTONS = {'BTN_X': (24, 0, 48, 24), 'BTN_A': (72, 0, 96, 24)}
+FONT_PATH = 'eng\\GUI\\02_common\\font\\button_festa_00_ID'
+GAUGE_GUI = 'eng\\GUI\\01_quest\\hud\\hud14_chargeAx'
 
-def bbox(img, seed, limit=160):
-    """bounding box (x0, y0, x1, y1) of the opaque piece holding pixel seed, searched within limit pixels of it"""
-    sx, sy = seed
-    a = img[..., 3] > 16
-    if not a[sy, sx]: raise SystemExit('no CB piece at %r' % (seed,))
-    seen, todo = {(sx, sy)}, [(sx, sy)]
-    while todo:
-        x, y = todo.pop()
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                q = (x + dx, y + dy)
-                if q in seen or abs(q[0] - sx) > limit or abs(q[1] - sy) > limit or not a[q[1], q[0]]: continue
-                seen.add(q); todo.append(q)
-    xs, ys = [p[0] for p in seen], [p[1] for p in seen]
-    return min(xs), min(ys), max(xs) + 1, max(ys) + 1
+ATLAS_W, ATLAS_H = 2048, 1024                 # 2 texels per screen pixel (FINISH 1), the layout declares half;
+                                              # RGBA8: BC3 visibly damages MHF's pixel art (3 % of pixels > 16 / 255)
+LAYOUT_W, LAYOUT_H = ATLAS_W // 2, ATLAS_H // 2
 
-
-def paste_fit(img, box, art, fill_width=True):
-    """clear box, then art scaled to the box's width (or to fit it), centred, nearest-neighbour (pixel art)"""
-    x0, y0, x1, y1 = box
-    img[y0:y1, x0:x1] = 0
-    bw, bh = x1 - x0, y1 - y0
-    k = bw / art.width if fill_width else min(bw / art.width, bh / art.height)
-    w, h = max(1, round(art.width * k)), max(1, min(bh, round(art.height * k)))
-    a = np.array(art.resize((w, h), Image.NEAREST))
-    ox, oy = x0 + (bw - w) // 2, y0 + (bh - h) // 2
-    img[oy:oy + h, ox:ox + w] = a
+# the layers, back to front, as MHF draws them: (name, additive)
+LAYERS = ([('FRAME', 0), ('FILL', 0), ('DIVIDERS', 0), ('HORSESHOE', 0), ('SPEND', 0)] +
+          [(n % i, a) for i in range(5) for n, a in (('SEG%d', 0), ('SHIMMER%d', 1))] +
+          [('ICON_CUT', 0), ('ICON_IMPACT', 0), ('PIN_BAR', 0), ('PIN_SLIDER', 0), ('PIN_BOX', 0), ('BTN_X', 0),
+           ('BTN_A', 0), ('FINISH', 0)])
 
 
-def build(out=OUT):
-    if os.path.exists(HDUI_QUEST):
-        src, arc = 'HD UI v4', gu_arc(open(HDUI_QUEST, 'rb').read())
+def frame_list():
+    """[(group name, [drawing, ...], texels per pixel)]; a drawing = (draw(canvas, bank), canvas box). Frames are
+    drawn at MHF's own anchor (0, 0): the module adds the layer's screen position."""
+    box = (-64, -48, 288, 128)
+
+    def anim(a, t, only=None):
+        return (lambda c, b: c.anim(b, a, t, 0, 0, only), box)
+
+    def sprite(s, f):
+        return (lambda c, b: c.sprite(b, s, f, 0, 0), box)
+
+    groups = [
+        ('FRAME', [anim(0x40, 30, 0)], 2),                    # the gauge's frame (sprite 0xb1[0])
+        ('FILL', [anim(0x40, 30, 1)], 2),                     # the fill at 100 %: the module narrows it
+        ('DIVIDERS', [anim(0x40, 30, 2)], 2),
+        ('REPEL', [sprite(0xb1, 1)], 2),                      # blue horseshoe over the frame's grey one
+        ('ATTRACT', [sprite(0xb1, 2)], 2),                    # red
+        ('SPEND', [anim(0x41, t) for t in range(31)], 2),     # bars spent (MS+0x7e)
+        ('SEG', [anim(0x45, 0)], 2),                          # a full bar
+        ('FLASH', [anim(0x42, t) for t in range(21)], 2),     # a bar filled (MS+0x7f)
+    ]
+    for name, charge, active in (('CUT', 0x47, 0x3f), ('IMP', 0x46, 0x3e)):
+        groups += [(name + '_LOW', [anim(charge, 0)], 2), (name + '_MID', [anim(charge, 1)], 2),
+                   (name + '_READY', [anim(charge, t) for t in range(2, 37)], 2),
+                   (name + '_ACTIVE', [anim(active, t) for t in range(13)], 2),
+                   (name + '_LOCK', [anim(charge, 37)], 2)]
+    groups += [
+        ('PIN_BAR', [sprite(0xb5, 0)], 2),
+        ('PIN_BLUE', [anim(0x43, t) for t in range(11)], 2),  # the slider, head blue; t = ticks since a press
+        ('PIN_RED', [anim(0x44, t) for t in range(11)], 2),   # head red
+        ('FINISH', [(lambda t: (lambda c, b: c.anim(b, 0x48, t, 0, 0), (-128, -80, 256, 160)))(t)
+                    for t in range(25)], 1),
+    ]
+    return groups
+
+
+def crop(canvas, scale):
+    """the canvas's drawn part: -> (x, y, w, h in screen px, RGBA texels), even screen px at 1 texel per px; None when
+    nothing shows"""
+    img = canvas.straight()
+    ys, xs = np.nonzero(img[..., 3])
+    if not len(xs): return None
+    align = 1 if scale == 2 else 2
+    left = int(xs.min()) // scale // align * align
+    top = int(ys.min()) // scale // align * align
+    right = -(-(int(xs.max()) + 1) // scale)
+    bottom = -(-(int(ys.max()) + 1) // scale)
+    right = -(-right // align) * align
+    bottom = -(-bottom // align) * align
+    return (canvas.x0 + left, canvas.y0 + top, right - left, bottom - top,
+            img[top * scale:bottom * scale, left * scale:right * scale])
+
+
+def bleed(img, rounds=6):
+    """colour (not alpha) spread into transparent texels, so filtering and block compression do not darken edges"""
+    rgb = img[..., :3].astype(np.float32)
+    known = img[..., 3] > 0
+    for _ in range(rounds):
+        total, count = np.zeros_like(rgb), np.zeros(known.shape, np.float32)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            k = np.roll(known, (dy, dx), (0, 1))
+            total += np.roll(rgb, (dy, dx), (0, 1)) * k[..., None]
+            count += k
+        grow = ~known & (count > 0)
+        rgb[grow] = total[grow] / count[grow][:, None]
+        known = known | grow
+    out = img.copy()
+    out[..., :3] = np.round(rgb).astype(np.uint8)
+    return out
+
+
+def pack(pieces, gap=4):
+    """shelf-pack [(key, RGBA)] -> (atlas, {key: (x, y)}); positions and sizes stay even"""
+    atlas = np.zeros((ATLAS_H, ATLAS_W, 4), np.uint8)
+    at, x, y, row = {}, 0, 0, 0
+    for key, img in sorted(pieces, key=lambda p: (-p[1].shape[0], -p[1].shape[1], p[0])):
+        h, w = img.shape[:2]
+        if w % 2 or h % 2 or w > ATLAS_W: raise SystemExit('HUD piece %dx%d' % (w, h))
+        if x + w > ATLAS_W: x, y, row = 0, y + row + gap, 0
+        if y + h > ATLAS_H: raise SystemExit('HUD atlas full')
+        atlas[y:y + h, x:x + w] = img
+        at[key] = (x, y)
+        x += w + gap
+        row = max(row, h)
+    return atlas, at, y + row
+
+
+def render_frames(bank, art, buttons):
+    """-> (atlas RGBA, [(u, v, uw, vh in layout units, x, y, w, h in px)], {group: (first index, count)}, report)"""
+    pieces, frames, groups, seen = [], [], {}, {}
+
+    def add(img):
+        key = (img.shape, img.tobytes())
+        if key not in seen:
+            seen[key] = len(pieces)
+            pieces.append((len(pieces), img))
+        return seen[key]
+
+    for name, drawings, scale in frame_list():
+        groups[name] = (len(frames), len(drawings))
+        for draw, box in drawings:
+            canvas = mhfhud.Canvas(art, box[0], box[1], box[2], box[3], scale)
+            draw(canvas, bank)
+            piece = crop(canvas, scale)
+            if piece is None:
+                frames.append((None, 0, 0, 0, 0))
+                continue
+            x, y, w, h, img = piece
+            frames.append((add(img), x, y, w, h))
+
+    def single(name, img, w, h):
+        groups[name] = (len(frames), 1)
+        frames.append((add(img), 0, 0, w, h))
+
+    twice = lambda a: np.repeat(np.repeat(a, 2, 0), 2, 1)
+    # the shimmer's source strip (u 165..243, v 223..235; 0x10339d43): the module takes 21 x 12 of it per tick
+    single('SHIMMER', twice(art[223:235, 165:243]), 21, 12)
+    single('WHITE', np.full((16, 16, 4), 255, np.uint8), 8, 8)
+    for name, (u0, v0, u1, v1) in sorted(GU_BUTTONS.items()):
+        single(name, twice(buttons[v0:v1, u0:u1]), u1 - u0, v1 - v0)
+
+    atlas, at, used = pack([(k, img) for k, img in pieces])
+    table = []
+    for key, x, y, w, h in frames:
+        if key is None:
+            table.append((0, 0, 0, 0, 0, 0, 0, 0))
+            continue
+        ph, pw = pieces[key][1].shape[:2]
+        px, py = at[key]
+        table.append((px // 2, py // 2, pw // 2, ph // 2, x, y, w, h))
+    report = '%d frames, %d distinct, atlas %d of %d rows' % (len(frames), len(pieces), used, ATLAS_H)
+    return bleed(atlas), table, groups, report
+
+
+def layer_frames(groups):
+    """each layer's first frame (the layout's initial values; the module sets them every tick)"""
+    first = {'FRAME': 'FRAME', 'FILL': 'FILL', 'DIVIDERS': 'DIVIDERS', 'HORSESHOE': 'REPEL', 'SPEND': 'SPEND',
+             'ICON_CUT': 'CUT_LOW', 'ICON_IMPACT': 'IMP_LOW', 'PIN_BAR': 'PIN_BAR', 'PIN_SLIDER': 'PIN_BLUE',
+             'PIN_BOX': 'WHITE', 'BTN_X': 'BTN_X', 'BTN_A': 'BTN_A', 'FINISH': 'FINISH'}
+    out = []
+    for name, _ in LAYERS:
+        group = first.get(name) or ('SEG' if name.startswith('SEG') else 'SHIMMER')
+        out.append(groups[group][0])
+    return out
+
+
+def build_layout(base, table, groups):
+    """GU's gauge layout (bytes) -> (the Magnet Spike's, the layers' instance indices within the element's tree)"""
+    g = guilayout.Layout(base)
+    ids = [struct.unpack_from('<I', g.part(58), 64 * i)[0] for i in range(g.H[28])]
+    paths_ = [g.name(g.u32(58, 64 * i + 0x2c)) for i in range(g.H[28])]
+    texture = 3
+    if texture not in ids or 'HD_cmn_icon' not in paths_[ids.index(texture)] or g.texture_users(texture):
+        raise SystemExit('HUD layout: texture entry 3 is not the unused icon entry: %r' % list(zip(ids, paths_)))
+    anim = g.H[10] - 1                                         # the last animation (loader's count)
+    a = g.animation(anim)
+    if a[0] != 22 or a[3] + (a[1] & 0xffff) != g.H[12]:
+        raise SystemExit('HUD layout: animation 22 does not end the instance table: %r' % a)
+    template = g.H[12] - 1
+    element = g.object_params(5)
+    root = g.object_params(3)
+    f32 = lambda w: struct.unpack_from('<f', g.part(68), w[1][4])[0]
+    if struct.unpack_from('<i', g.part(68), element['AnimationId'][1][4])[0] != 22 or \
+            (f32(root['PosX']), f32(root['PosY'])) != (8.0, 16.0):
+        raise SystemExit('HUD layout: element 5 / its root are not as decoded')
+    sprites = []
+    for (name, additive), k in zip(LAYERS, layer_frames(groups)):
+        u, v, uw, vh, x, y, w, h = table[k]
+        sprites.append(('ms_' + name.lower(), {
+            'PosX': 0.0, 'PosY': 0.0, 'Size': (float(w), float(h), 0.0, 0.0), 'Texture': texture,
+            'mTextureRect': (float(u), float(v), float(u + uw), float(v + vh)),
+            'VertexColor': (255.0, 255.0, 255.0, 255.0), 'Visible': 0, 'Tiling': 0,
+            'BlendState': 5 if additive else 1}))          # 5 = BSAddAlpha (source alpha, one), 1 = BSBlendAlpha
+    made = g.add_sprites(anim, template, sprites)
+    for name, value in (('PosX', -8.0), ('PosY', -16.0)):  # the element's sprites then use screen coordinates
+        g.set_param(element[name][0], 2, value)
+    g.set_param(g.instance_params(template)['Size'][0], 4, (0.0, 0.0, 0.0, 0.0))   # GU's filled vials: not shown
+    g.retarget_texture(texture, 'mhgu_de\\ms_hud', 'ms_hud', LAYOUT_W, LAYOUT_H)
+    for other in ids:           # GU's other entries (only hidden sprites use them) name English-folder textures: point
+        if other != texture:    # them at ours too, so the layout loads in every language
+            g.set_texture_path(other, 'mhgu_de\\ms_hud')
+    return g.build(), [i - a[3] for i in made]
+
+
+def write_inc(path, table, groups, subs):
+    lines = ['/* generated by weapons/magnet_spike/tools/mshud.py from MHF\'s HUD bank: do not edit */',
+             '#define MS_HUD_LAYERS %d' % len(LAYERS),
+             '#define MS_HUD_FIRST_SUB %d          /* the layers\' instances in element 5\'s tree */' % subs[0]]
+    for n, (name, _) in enumerate(LAYERS):
+        lines.append('#define HUDL_%s %d' % (name, n))
+    for name, (first, count) in groups.items():
+        lines.append('#define HUDF_%s %d' % (name, first))
+        lines.append('#define HUDF_%s_N %d' % (name, count))
+    for name, value in (('GAUGE', GAUGE), ('SEG', SEG), ('ICON', ICON), ('PIN_BAR', PIN_BAR), ('FINISH', FINISH),
+                        ('BTN_X', BUTTONS[0]), ('BTN_A', BUTTONS[1])):
+        lines.append('#define HUDP_%s_X %d' % (name, value[0]))
+        lines.append('#define HUDP_%s_Y %d' % (name, value[1]))
+    lines.append('#define HUDP_SHIMMER_Y %d' % SHIMMER_Y)
+    for name, value in zip(('X', 'Y', 'W', 'H'), PIN_BOX):
+        lines.append('#define HUDP_BOX_%s %d' % (name, value))
+    lines.append('/* texture rectangle (layout units) and screen offset / size from the layer\'s anchor */')
+    lines.append('static const struct ms_hudf { uint16_t u, v, uw, vh; int16_t x, y, w, h; } ms_hudf[%d] = {' % len(table))
+    for row in table:
+        lines.append('    {%d, %d, %d, %d, %d, %d, %d, %d},' % row)
+    lines.append('};')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('\n'.join(lines) + '\n')
+
+
+def build(romfs_dir=ROMFS_DIR, inc=INC):
+    """the HUD's texture, layout and frame table -> a report; exits on any failed check"""
+    arc = gu_arc(RomFS(paths.GU_ROMFS).read('/nativeNX/eng/arc/quest_eng.arc'))
+    art = np.array(Image.open(MHF_ART).convert('RGBA'))
+    if art.shape[:2] != (512, 256): raise SystemExit('mhf_90c_04.png: %r' % (art.shape,))
+    if os.path.isfile(MHF_BANK):
+        with open(MHF_BANK, 'rb') as f:
+            bank_bytes = f.read()
     else:
-        src, arc = 'GU', gu_arc(RomFS(paths.GU_ROMFS).read('/nativeNX/eng/arc/quest_eng.arc'))
-    base = tex.decode(arc[TEX_PATH])
-    img = np.array(base, np.uint8).copy()
-    k = img.shape[1] / 2048                                         # GU's own HD_hud00 is 512 px, HD UI's 2048 (4x)
-    boxes = {n: bbox(img, (round(x * k), round(y * k)), round(160 * k)) for n, (x, y) in CB.items()}
-    full, empty = boxes['vial_full'], boxes['vial_empty']        # one cell height for both (the empty vial's open
-    boxes['vial_empty'] = (empty[0], full[1], empty[2], full[3])   # neck makes its piece shorter)
-    mhf = Image.open(MHF_ART).convert('RGBA')
-    cell = mhf.crop(MHF_CELL)
-    lit = np.array(cell)
-    inner = (lit[..., 3] > 128) & (lit[..., :3].max(-1) > 24)        # the cell's dark inside (not its black frame)
-    lit[inner] = (255, 255, 255, 255)
-    paste_fit(img, boxes['vial_full'], Image.fromarray(lit))
-    paste_fit(img, boxes['vial_empty'], cell)
-    paste_fit(img, boxes['shield_fill'], mhf.crop(MHF_HORSESHOE), fill_width=False)
-    x0, y0, x1, y1 = boxes['shield_frame']
-    img[y0:y1, x0:x1] = 0
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    with open(out, 'wb') as f:
-        f.write(tex.encode_gu(img, 'bc3', mips=1))
-    return '%s: %dx%d from %s HD_hud00; CB pieces %s' % (os.path.relpath(out, ROOT), img.shape[1], img.shape[0], src,
-                                                         {k: tuple(int(v) for v in b) for k, b in boxes.items()})
+        # Fallback for workspaces whose read-only dump junction predates beta.6:
+        # read entry 20 directly from the unencrypted MHFZZ mhf_90c.bin.xbox container.
+        ws_root = os.path.dirname(os.path.dirname(os.path.dirname(ROOT)))
+        xbox = os.path.join(ws_root, 'MHFZZ',
+                            'Monster Hunter Frontier - Full Game + Rain patch installed + English patch',
+                            'dat', 'mhf_90c.bin.xbox')
+        with open(xbox, 'rb') as f:
+            raw = f.read()
+        off, sz = struct.unpack_from('<II', raw, 4 + 20 * 8)
+        bank_bytes = raw[off:off + sz]
+    bank = mhfhud.Bank(bank_bytes)
+    for a, dur in ((0x3e, 12), (0x3f, 12), (0x40, 30), (0x41, 30), (0x42, 20), (0x43, 10), (0x44, 10), (0x45, 0),
+                   (0x46, 37), (0x47, 37), (0x48, 25)):
+        if bank.duration(a) != dur: raise SystemExit('MHF HUD animation %#x lasts %d, not %d' % (a, bank.duration(a), dur))
+    buttons = np.array(tex.decode(arc[FONT_PATH]), np.uint8)
+    if buttons.shape[:2] != (256, 256): raise SystemExit('button font %r' % (buttons.shape,))
+    atlas, table, groups, report = render_frames(bank, art, buttons)
+    gui, subs = build_layout(arc[GAUGE_GUI], table, groups)
+    if subs != list(range(subs[0], subs[0] + len(LAYERS))): raise SystemExit('HUD layers not consecutive')
+    texture = tex.encode_gu(atlas, 'rgba8', mips=1)
+    if not np.array_equal(np.asarray(tex.decode(texture)), atlas): raise SystemExit('ms_hud.tex does not decode back')
+    os.makedirs(romfs_dir, exist_ok=True)
+    with open(os.path.join(romfs_dir, 'ms_hud.tex'), 'wb') as f:
+        f.write(texture)
+    with open(os.path.join(romfs_dir, 'ms_hud.gui'), 'wb') as f:
+        f.write(gui)
+    write_inc(inc, table, groups, subs)
+    return ('ms_hud.tex %dx%d RGBA8 (%s), ms_hud.gui %d bytes, %s' % (ATLAS_W, ATLAS_H, report, len(gui),
+                                                                     os.path.basename(inc)))
 
 
 # ---------------------------------------------------------------------------------------------------------- reticle
@@ -302,4 +525,4 @@ if __name__ == '__main__':
     if sys.argv[1:2] == ['reticle']:
         print(build_reticle(*sys.argv[2:3]))
     else:
-        print(build(*sys.argv[1:2]))
+        print(build())

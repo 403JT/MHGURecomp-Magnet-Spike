@@ -58,12 +58,13 @@ static int callback(struct tf_state *s,unsigned k,unsigned p,const void *data)
   unsigned slot=!s0_live?0u:!s1_live?1u:(unsigned)(s->arm_slot^1u);
   s->arm_slot=(uint8_t)slot;
   TfHitStats stats;
-  if(!tf_hit_stats(hit,g->packed,g->buff!=0,&s->skills,&stats)){s->fault=1;return 0;}
+  if(!tf_hit_stats_action(hit,s->action,g->packed,g->buff!=0,&s->skills,&stats)){s->fault=1;return 0;}
   /* C: 0x11204380 increments swing BEFORE 0x11205870 reads mhfdat+0x95c[swing-1],
-   * then 0x11334460 applies EX buff 1.05x (12/14/16/23 across swings 1..4/5..8/9..12/13+). */
+   * then 0x11334460 applies EX buff 1.05x (12/14/16/23 across swings 1..4/5..8/9..12/13+).
+   * D103: Kenbu flurry scaled by 0.797x via tf_balance_action_mv. */
   if(s->charge.active&&hit>=79u&&hit<=90u){
    if(s->charge.swing<255u)s->charge.swing++;
-   stats.mv=tf_balance(0,tf_kenbu_swing_mv(s->charge.swing,g->buff!=0));
+   stats.mv=tf_balance_action_mv_mode(s->action,s->mode,tf_kenbu_swing_mv(s->charge.swing,g->buff!=0));
   }
   if(!tf_shapes_ready()||!host.arm||!host.arm(s,slot,hit,&stats,event)){miss(TF_MECH_ARM);return 0;}
   if(!tf_hit_armed(s,slot,hit,&stats)){miss(TF_MECH_ARM);return 0;}

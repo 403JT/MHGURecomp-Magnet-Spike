@@ -29,6 +29,9 @@
 #ifdef WP_TF_COMBAT_TEST
 #include "tf_fx_sound.h"
 #endif
+#ifdef WP_TF_CATALOG
+#include "tf_catalog.h"
+#endif
 
 #ifdef WP_TF_RYUKI_PRODUCTION
 #define TF_COMBAT_LOG(...) ((void)0)
@@ -553,30 +556,50 @@ static int tf_env_wall(struct tf_state *s)
 #endif
 }
 
+/* D99: read the equipped Tonfa's own post-rarity base raw (no charms, no buffs). */
+static unsigned tf_weapon_base_raw(const struct tf_state *s)
+{
+ if (!s || !s->owner) return 0u;
+ const uint8_t *info = FIELD(const uint8_t *, s->owner, 0x13c4);
+ if (!info) return 0u;
+#ifdef WP_TF_CATALOG
+ /* FIX2 (Bug 6): cPlayerInfo holds 7 equipment records (k=0..6, stride 0x2c). */
+ for (unsigned k = 0; k < 7u; k++) {
+  unsigned packed = FIELD(uint16_t, info, 0x1cu + 0x2cu * k);
+  if ((packed & 31u) == WP_TONFA_FINAL_TYPE) {
+   const uint8_t *base = 0, *level = 0;
+   if (tf_catalog_rows(FIELD(uint16_t, info, 0x1eu + 0x2cu * k), (packed >> 5) & 31u, &base, &level) && level)
+    return FIELD(uint16_t, level, 12);
+   break;
+  }
+ }
+#endif
+ int raw = FIELD(int16_t, info, 0x320);
+ return raw > 0 ? (unsigned)raw : 0u;
+}
+
 #ifdef WP_TF_RYUKI_DELIVERY
-static int tf_combat_kaihou(struct tf_state *s, unsigned mv)
+static int tf_combat_kaihou(struct tf_state *s, unsigned tier_tag)
 {
 #ifdef WP_TF_COMBAT_TEST
- tf_fx_sound_on_kaihou(s, mv);
+ tf_fx_sound_on_kaihou(s, tier_tag);
  if (s && s->owner && !MS_IS_LOCAL(s->owner)) return 0;
-#else
- (void)s;
 #endif
- return tf_kaihou_delivery_schedule(s, mv) ? 1 : 0;
+ unsigned target_hp = tf_kenbu_kaihou_hp(tier_tag, tf_weapon_base_raw(s));
+ return tf_kaihou_delivery_schedule(s, target_hp) ? 1 : 0;
 }
 #else
 /* W24 S2: Kaihou fixed explosion stays gated outside delivery builds. */
-static int tf_combat_kaihou(struct tf_state *s, unsigned mv)
+static int tf_combat_kaihou(struct tf_state *s, unsigned tier_tag)
 {
 #ifdef WP_TF_COMBAT_TEST
- tf_fx_sound_on_kaihou(s, mv);
+ tf_fx_sound_on_kaihou(s, tier_tag);
  if (s && s->owner && !MS_IS_LOCAL(s->owner)) return 0;
-#else
- (void)s;
 #endif
+ unsigned target_hp = tf_kenbu_kaihou_hp(tier_tag, tf_weapon_base_raw(s));
  if (g_tf_combat.kaihou_booms_gated != 0xffffffffu) g_tf_combat.kaihou_booms_gated++;
- g_tf_combat.kaihou_last_boom_mv = mv;
- log_misc_once(5u, "kaihou-boom-gated", mv, g_tf_combat.kaihou_booms_gated);
+ g_tf_combat.kaihou_last_boom_mv = target_hp;
+ log_misc_once(5u, "kaihou-boom-gated", target_hp, g_tf_combat.kaihou_booms_gated);
  return 0;
 }
 #endif

@@ -56,7 +56,7 @@ struct tf_state {
  uint32_t generation,events[TF_EVENT_WORD_CAP],missed[TF_HOOK_COUNT],reported[2],pending;
  uint16_t action,cursor,group; int16_t buffered;
  uint8_t windows[TF_CANCEL_CAP],mode,ex_armed,drawn,air,land_end,armor_keep,iframe_keep,gp,guard,left,right;
- uint8_t launch_pending,air_lifted,kenbu,enabled,fault;
+ uint8_t launch_pending,air_lifted,kenbu,enabled,fault,post44_step;
  /* Timers/evasion_bonus are MHF ticks; stamina/evade_cost are MHF units. */
  float armor,iframe,resonance,stamina,ex,evade_cost,evasion_bonus,clock,dash_remainder;
  uint32_t logical;
