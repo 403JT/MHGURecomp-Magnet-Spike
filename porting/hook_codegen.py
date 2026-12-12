@@ -5,6 +5,17 @@ main-module return addresses. This adapter replaces only its callback wrapper.
 """
 
 
+import forge_codegen
+
+# Forge plugin build (build_module.py --forge, forge_codegen.py): the hooks whose trampoline jumps to Forge's original
+# in place of replaying its two words, and the ones that end their function themselves. Empty in the normal build.
+FORGE_ORIGINAL = set()
+FORGE_INLINE = set()
+# hooks whose whole trampoline is written below without the upstream replay: neither applies to them
+FORGE_WHOLE = {'L2_E_CATEGORY_LITERAL', 'tf_icon_type', 'L2_D_LIST_LEVEL_TYPE25', 'L2_LIVE2_BOX_SORT_TYPE25',
+               'UI1_PAGE5_TYPE_LABEL'}
+
+
 def restore(target='recomp'):
     if target not in ('recomp', 'ryujinx'):
         raise ValueError('Unknown hook runtime target')
@@ -332,6 +343,11 @@ def trampoline(build, img, name, site, target='recomp', callback=None, extra_reg
     _, separator, displaced = original.partition('    bxne    lr\n')
     if not separator:
         raise ValueError('Upstream trampoline layout changed')
+    replay = displaced   # (the tail that replays the two words: the Forge build swaps `displaced` for another)
+    if name in FORGE_ORIGINAL:
+        displaced = forge_codegen.original_tail(build, displaced, name, site)
+    elif name in FORGE_INLINE:
+        displaced = forge_codegen.inline_tail(build, img, displaced, name, site)
     callback = callback or name + '_c'
     # L2-H BEGIN: same full integer/flags/FPSCR/VFP frame as accepted C2/G1.
     if name in L2H_SITES:return l2c2_entry(displaced,name,callback,target)
@@ -343,7 +359,7 @@ def trampoline(build, img, name, site, target='recomp', callback=None, extra_reg
         if name=='L2_G1_UPGRADE_TRANSACTION':
             body=body.replace(displaced,'    .global tf_g1_upgrade_native\n    .hidden tf_g1_upgrade_native\ntf_g1_upgrade_native:\n'+displaced,1)
         if name=='L2_G1_FORGE_TRANSACTION':
-            helper=displaced.replace(name,name+'_UI')
+            helper=replay.replace(name,name+'_UI')
             old=build.main_ref(site+8);assert helper.count(old)==1
             helper=helper.replace(old,build.main_ref(0x6fb000))
             lines=helper.splitlines(keepends=True)
