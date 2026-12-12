@@ -2,7 +2,7 @@
  * DO NOT EDIT BY HAND. Deterministic build.
  *
  * Runtime contract (fixes-matrix #18, W9 §2.3-2.4):
- *  - TF_SOUND_CLASS = 0x11000 (sound\se\pl\wp\tf01\snd_tf01_we11).
+ *  - TF_SOUND_CLASS = 0x1f200 (sound\se\pl\wp\tf01\snd_tf01_we11).
  *  - Milestone 1 weapon wh750 (Faial Vishna) has NO model-specific sound bank (TF_WH750_HAS_MODEL_BANK == 0).
  *    Never invent a wh750 bank; skip bank==2 rows when hunter->tf_has_model_bank == 0.
  *    bank==2 rows preserve cond (0=always, 1=Short Mode, 2=Long Mode via tonfa mode) for L2 catalog models.
@@ -14,7 +14,7 @@
 #define TF_SOUND_DATA_INC
 #include <stdint.h>
 
-#define TF_SOUND_CLASS_ID 0x00011000u
+#define TF_SOUND_CLASS_ID 0x0001f200u
 #define TF_SOUND_CLASS_HASH 0x549dda74u
 #define TF_SOUND_BASE 512u
 #define TF_WH750_HAS_MODEL_BANK 0u
