@@ -1,38 +1,60 @@
 {
-  "version": "v0.2.0-beta.1",
-  "proposed_version_pending_user_confirmation": false,
+  "version": "v0.4.3",
+  "version_basis": "User request 2026-12-10: \"Continue closing the other gaps then make package it as the next release ... after those are all cleared up you can package as the next release, apart from the ryuki proc effects\" plus \"codex ... will do it\"",
   "mod_folder": "Magnet-Spike",
   "game_version": "MHGU 1.4.0",
   "game_build_id": "FB08F1D20FD1204FE7070672777F869B",
   "target_runtime": "Official Windows x64 MHGURecomp 0.18.0",
-  "base_generation": 41,
-  "base_snapshot": "gen41-after-L2-REL.json",
-  "base_snapshot_sha256": "a39f3e56f0e81275978cec157ea80776aa7ce402256658b1c6a7fcf93bd818c6",
+  "published_generation": 47,
+  "published_snapshot": "gen47-after-L2-VFX3.json",
+  "published_snapshot_sha256": "b36a2daa63387fe2d713e62b39a9d3f843e9003e323a0311c95d7f5e10212804",
+  "parent_snapshot_sha256": "4833d8a1498593747dd2fb63d34d4d1d818e156c93f126fce8c08f30f4497084",
   "release_payload": {
     "file_count": 196,
-    "subsdk1_sha256": "532daef4c5ccfb28376211afb0fbf180e78739dc5c48edb7c80e0e47e1b4ffe9",
-    "ips_sha256": "e0acdae0ccd8353024dd8f85d50f2800bad33c74754af86a7393e70aeff45d99",
-    "hooks": 97,
-    "ips_records": 183,
-    "new_native_sites_vs_gen41": 0,
-    "differs_from_first_beta1_zip": [
-      "exefs/subsdk1"
-    ]
+    "subsdk1_sha256": "262a4d0a64bf0443bd1c1d5fdd8e6dea49543cd02206369878e0d4472940cf83",
+    "ips_sha256": "3fc644df8d3f71e5b96773153740b61aa505302c86e8fd0a866ed4c9e2839e3d",
+    "elf_sha256": "543a07646c1c77fadcafbf45edb6902e84a9784745fa59008f11b216fd5d2ca6",
+    "hooks": 102,
+    "ips_records": 188,
+    "ips_identical_to_v0_4_1": false,
+    "ips_identical_to_v0_4_0_beta_1": false,
+    "new_native_sites_vs_v0_4_2": 0,
+    "source_files_changed_vs_v0_4_2": 5,
+    "asset_files_changed_vs_v0_4_2": [
+      "romfs/nativeNX/arc/player/quest/tf01.arc"
+    ],
+    "ips_identical_to_v0_4_2": false,
+    "accepted_relocated_words_in_release": 11
   },
   "deterministic_builds": {
     "evidence": "C",
-    "workspaces": [
-      "dev-orch-hf1-a",
-      "dev-orch-hf1-b",
-      "dev-orch-hf1-c"
+    "packaging_workspaces": [
+      "dev-pkg043-a",
+      "dev-pkg043-b"
     ],
-    "modes_per_workspace": 10,
-    "total_builds": 30,
-    "all_workspaces_byte_identical_per_mode": true,
-    "only_exefs_subsdk1_differs_from_gen41_in_every_mode": true
+    "reference_workspace": "dev-pkg043-ref",
+    "integration_workspaces_3x10": [
+      "dev-w0-vfx3-g47-20261210-a",
+      "dev-w0-vfx3-g47-20261210-b",
+      "dev-w0-vfx3-g47-20261210-c"
+    ],
+    "all_196_payload_files_byte_identical": true,
+    "source_receipt": "scratch/R043/payload-compare.json"
+  },
+  "published_gate": {
+    "evidence": "C",
+    "source_receipt": "contracts/verification.json",
+    "all_passed": true,
+    "checks_passed": 332,
+    "checks_total": 332,
+    "ms_regression_no_regressions": true,
+    "layer_suite_passed": "5/5",
+    "contracts_passed": "174/174 (170 unchanged +4 VFX3)",
+    "gate_log": "scratch/L2VFX3-merge/published-verification.log"
   },
   "release_binary_and_safety_proof": {
     "evidence": "C",
+    "source_receipt": "scratch/R043/binary-and-compat-proof.json",
     "forbidden_dev_log_patterns_found": 0,
     "remaining_tonfa_or_l2e_log_strings": [
       "l2e: forge label %u appended to %s",
@@ -49,7 +71,72 @@
     "process_recipes_enabled_only": 842,
     "prototype_12_137_working": true,
     "magnet_spike_12_1_unaffected": true,
-    "rerun_on_hf1_release_elf_sha256": "e769b289ca86e434f19cd4258db002e20d13ceacc91f93aba792a8bd00d0fad7"
+    "v0_4_2_to_v0_4_3_save_item_compatibility": {
+      "base_rows_204_families_byte_identical": true,
+      "level_row_counts_and_identities_identical": true,
+      "total_level_rows": 1552,
+      "enabled_124_and_disabled_80_ids_identical": true,
+      "create_58_recipes_byte_identical": true,
+      "process_842_recipes_byte_identical": true,
+      "romfs_193_of_194_files_byte_identical": true,
+      "romfs_changed_files": [
+        "nativeNX/arc/player/quest/tf01.arc"
+      ],
+      "release_ips_identical_to_v0_4_2": false,
+      "release_ips_exact_11_accepted_relocations": true,
+      "catalog_data_changes_vs_gen46": "none; complete non-vtable base/level rows and recipes match v0.4.2. Only tf01.arc changes in RomFS (19 materials + PEL)."
+    }
+  },
+  "bug_fixes_at_v0_4_1": {
+    "decisions": "DECISIONS 114-118",
+    "evidence_package": "pkg/L2/FIXD (live.json, evidence/, proofs/, changes.json)",
+    "gauge_rows_d114": "HUD rows swapped back to Frontier (top blue = EX, bottom red/yellow = Combo); offline 14/14 per mode; live pass (fixc-tonfa-hud)",
+    "ex_evade_on_zr_d115": "EX Evade on ZR, R+Y retired, Hunter Art 3 suppressed while drawn; offline 44/44 per mode; live pass in Control Type 1",
+    "air_waits_removed_d117": "all three D106 air re-entry waits removed; offline 147/147 cancel rows and 113 kept delayed rows bit-identical; NOT timed in game; DPS figures are model estimates",
+    "drawn_fall_landing_d118": "fall lands on reaching the sampled floor + 150-tick safety limit; offline 12 cases x 3 builds + 2052 equivalence cases per build; live pass on quest 721 Area 1 ledge",
+    "magnet_spike_tpose_bug6": "equipment scans stop at 7 records (k<7); offline 31 cases + 1,680-state sweep; live pass with MS id 45 Lv 7 (attack 313); reporter's save and MHGURecomp 0.18.3 untested",
+    "development_live_runs": {
+      "fixc-tonfa-hud": "FIX1+FIX2 release payload, quest 404 dummy: top blue row = Dodge/EX, bottom row = Combo, ZR = EX Evade costing one bar, R+Y inert, combo timer wipes Combo row only (orchestrator viewed frames; sheet fixc-gauge-sheet2.png)",
+      "fixc-bug6-*": "FIX1+FIX2 release payload: Magnet Spike drawn in village and quest 404 (female hunter record slots checked), no T-pose; control weapon unchanged (fixc-bug6-live.json)",
+      "fixd-fall-base / fixd2-fall-cand": "quest 721 ledge A/B: gen44 base freezes in the arms-up pose after the drop, FIXD candidate lands (Fast Landing, motion 037) and plays on (fixd2-fall-sheet.png; reports retained)"
+    }
+  },
+  "tonfa_balance_pass_at_v0_4_0_beta_1": {
+    "evidence": "C",
+    "decisions": "DECISIONS 91-109",
+    "source_receipt": "balance/bal2e-results.json",
+    "mode_raw_pct": {
+      "short": 104,
+      "long": 111
+    },
+    "short_amort_mean_ce": 45.0,
+    "long_amort_mean_ce_all6": 44.61,
+    "long_amort_mean_ce_clean5": 45.58,
+    "max_loop_mean_ce": 44.95,
+    "loops_over_46_2_count": 0,
+    "normal_raw_combo_range_ce": [
+      35.51,
+      44.04
+    ],
+    "unsharpened_ce": [
+      34.72,
+      37.92
+    ],
+    "ms_per_hit_identical_to_gen42": true,
+    "superseded_in_part_by_v0_4_1": "measured with the D106 air waits that v0.4.1 removed; air-loop damage per second is higher since v0.4.1 (model estimate)"
+  },
+  "equipment_menus_fix": {
+    "evidence": "C",
+    "decisions": "DECISIONS 97, 110-112",
+    "source_receipts": [
+      "pkg/L2/UI1/native-proof.json",
+      "pkg/L2/UI1/d111-skills-unicorn.json",
+      "pkg/L2/UI1/live.json"
+    ],
+    "non25_whole_fn_cases_bit_identical": 95,
+    "type25_panel_scenarios_matching_db": 7,
+    "d110_defense_bonus_live_delta": 60,
+    "d111_element_combat_hits_identical": true
   },
   "vanilla_uninstall_compatibility_proof": {
     "evidence": "C",
@@ -59,71 +146,3008 @@
     "type25_box_slot_oob_reads_chest_armor": true,
     "safe_uninstall_required": "Restore pre-mod save backup, or equip vanilla weapon, clear sets, sell all Magnet Spikes and Tonfas, and save before removing mod."
   },
-  "candidate_gate": {
-    "evidence": "C",
-    "ms_regression_no_regressions": true,
-    "layer_suite_all_passed": true,
-    "contracts_passed": 169,
-    "contracts_total": 170,
-    "expected_candidate_only_failures": [
-      "SourceTests.test_snapshot_and_historical_provenance"
-    ]
-  },
-  "live_runs_cited_from_corrections_md": {
-    "exact_release_payload": [
-      "r1-release-ms-q404 (quest 404 Magnet Spike draw, attacks, MS HUD \u2014 PASS)",
-      "r2-release-tonfa-q404 (quest 404 crafted Gold Secure carry, draw, X/A attacks, mode switch, no Tonfa dev-log lines \u2014 PASS)",
-      "r3-release-smithy (Great Sword list, page 3 'Tonfa', 124-family list, craft + equip Gold Secure, model carried \u2014 PASS)"
+  "live_runs": {
+    "v0_4_3_packaged_zip": [
+      "Kenbu/Kaihou: PASS (r043b-kenbu-elz-a2),057->125->058 and124-damage burst, 38 logged hits, noFATAL.",
+      "HUD/EX: PASS (r043b-hud-ex-a1), both ZR evades, EX drops4.81->3.96 and3.99->3.14; Combo unchanged by evades and emptied only by its timer.",
+      "ledge: PASS (r043-q721-ledge), exit0/noFATAL, source save/data unchanged, game closed and cache removed.",
+      "ms313-town: PASS (r043-ms313-town), exit0/noFATAL, source save/data unchanged, game closed and cache removed.",
+      "ms313-q404: PASS (r043-ms313-q404), exit0/noFATAL, source save/data unchanged, game closed and cache removed.",
+      "msctrl-q404: PASS (r043b-msctrl-q404-a1), exit0/noFATAL, source save/data unchanged, game closed and cache removed.",
+      "Swing arcs: PASS (r043b-swing-arcs-a1), gold save/quest404, no dummy; pale grey crescent visible beside hunter in x01/x11/x21/x31. MotionFX0->8, lastPEL3020, proxy_cap_drops0 and pel_null_drops0. Only action14/X individually watched."
     ],
-    "smithy_and_catalog": [
-      "h1-smithy-first / h2-smithy-control (caught & fixed gen32 forge-category crash)",
-      "h3-smithy-live1 (GS + Tonfa lists open; Gold Secure crafted & equipped)",
-      "h4-box-page2 (box page 2 visibility, Lv 1->2 upgrade, save/reload persistence)",
-      "h5-live2 ('Tonfa' header, 3D smithy preview, village carry, box sort after Bow / before Head)",
-      "h6-goldsecure-q404 (quest 404 carry, draw, X/A combos, mode switch with crafted Gold Secure)",
-      "h7-full-sell (full 124 cohort: 4 forge pages incl. family 66 Ophion Tonfa 'Flash', per-family 3D previews, craft-to-box, sell Gold Secure at 680z)"
-    ],
-    "tonfa_combat_and_coexistence": [
-      "gen13-tonfa-q404-b / gen13-ms-q404 (ground combos, Short/Long reach 480/550/620 cm, MS parity)",
-      "w18-s0*-q404 (charges & EX Lv3)",
-      "w19-s1*-q404 (Steps & EX evades)",
-      "w20-s3b*-q404 (Unsheathed Dash & super-armor)",
-      "w11r-hud-q404 / w11r-icon-town (HUD & icons)",
-      "w21-s4a2-q404 (jumps, moving draw, dash sheathe)",
-      "w23-s4b3-q404 (air combo 11->52->53->54, mount=0)",
-      "w24-q404 / w31t50-q404 (Kenbu & Kaihou tiers 50/100/200)",
-      "w26 (evade contact & recovery cancels, arena 630)",
-      "w22c (held guard, arena 630)",
-      "w27-fxsnd-q404 (FX & 3D sounds)"
-    ],
-    "user_reported_live_play": [
-      "user-test-kit-gen30: the user played the gen30 test kit and reported the Ryuki burst and Kaihou boom damaging monsters"
-    ],
-    "hf1_release_payload": [
-      "hf1-base-g41-q404 (control: first beta.1 release payload): right stick held during an X attack turned the camera 16.6 deg in 100 frames and during an X,X,X combo 2.7 deg in 150 frames (idle drawn: 124.5 deg in 45 frames); system ids +0x1434 read 0 mid-attack; a double-tap of the movement stick started the Unsheathed Dash (action tags 704 Dash / 705 Dash Stop)",
-      "hf1-fix-q404 (HF1 release payload): camera turned at the idle rate during attacks: about 274 deg in 100 frames during the X attack and about 414 deg in 150 frames during the X,X,X combo (2.74-2.77 deg per frame, same as idle 124.5 deg / 45 frames); system ids +0x1434 = 08 08 mid-attack; the same double-tap gave a normal drawn walk (group 2 / 1, action 0), no dash"
-    ]
+    "v0_4_2_and_earlier_history": {
+      "v0_4_2_packaged_zip": [
+        "r042-q404-kenbu-elz (quest 404, Elzeacta Lv5, dummy, 37 hits, 0 dev logs): Short -> Long (R+X) -> Short (R+A), Ryuki Finisher (X+A), Sengoku Kenbu flurry with its white slash-arc barrage drawn at the hunter, Kaihou boom (gold burst) hit 124 damage; no crash or freeze",
+        "r042-q404-hud-ex (quest 404, Gold Secure, dummy, 36 hits, 0 dev logs): EX row on top, Combo row below; `R` alone and `R+Y` gave the same motion 0010:018 and left both rows unchanged; `ZR` started the EX Evade (0010:159 then 0010:077) twice; EX row about 4.2 -> 3.39 and 3.43 -> 2.54 bars, Combo row unchanged; Combo timer expiry emptied only the Combo row",
+        "r042-q721-ledge (quest 721, Gold Secure, 0 dev logs): Tonfa drawn, walked off the Area 1 ledge twice: fall 0010:706 -> landing 0010:037 after 24 and 12 frames -> idle 0001:000; attacked normally afterwards",
+        "r042-ms313-town / r042-ms313-q404 (Magnet Spike id 45 Lv 7, attack 313, 0 dev logs): weapon on the back in the village, drawn and moved normally in quest 404, no T-pose",
+        "r042-msctrl-q404 (control Magnet Spike id 4 Lv 6, 0 dev logs): drawn and moved normally"
+      ],
+      "v0_4_1_and_earlier_history": {
+        "v0_4_1_packaged_zip": [
+          "r041-q404-hud-ex (quest 404, Gold Secure, dummy, 39 hits, 0 dev logs): EX row on top, Combo row below; `R` alone and `R+Y` gave the same motion 0010:018 and left both rows unchanged; `ZR` started the EX Evade (0010:159 then 0010:077) twice; EX row about 3.85 -> 3.0 and 3.04 -> 2.2 bars, Combo row unchanged; Combo timer expiry emptied only the Combo row",
+          "r041-q404-kenbu-elz (quest 404, Elzeacta Lv5, dummy, 40 hits, 0 dev logs): Short -> Long (R+X) -> Short (R+A), Ryuki Finisher (X+A), Sengoku Kenbu flurry draining the EX row and filling the Combo row, Kaihou boom hit 124 damage; no crash or freeze",
+          "r041-q404-modes-kenbu (quest 404, Gold Secure attack 61, dummy, 38 hits, 0 dev logs): same script with a low-attack weapon, completed without crash or freeze (small hits only)",
+          "r041-q721-ledge (quest 721, Gold Secure, 0 dev logs): Tonfa drawn, walked off the Area 1 ledge twice: fall 0010:706 -> landing 0010:037 after 24 and 12 frames -> idle 0001:000; attacked normally afterwards",
+          "r041-ms313-town / r041-ms313-q404 (Magnet Spike id 45 Lv 7, attack 313, 0 dev logs): weapon on the back in the village, drawn and moved normally in quest 404, no T-pose",
+          "r041-msctrl-q404 (control Magnet Spike id 4 Lv 6, 0 dev logs): drawn and moved normally"
+        ],
+        "v0_4_0_beta_1_and_earlier_history": {
+          "v0_4_0_beta_1_packaged_zip": [
+            "balrel-town-menus (town, PASS, 0 dev logs): Smithy Forge DB/MS/Tonfa side-by-side + Equipment Box Elzeacta (330 / Fire 19), Veira Estarze (85 / Ice 11 / Def +12), Wicked Sting (307 / Def +60 / Purple) next to DB Ma'at Shu and MS",
+            "balrel-town-elz-equip (town, PASS, 0 dev logs): equipped Elzeacta Lv5 shows identical Attack 330, Fire 19, Sharpness, MAX crown, and Blademaster across Town Status, Town Equipment, and Equipment Box",
+            "balrel-q404-combat (quest 404, PASS, 0 dev logs): in-quest Status (330 / Fire 19), draw, X combo with right-stick camera turn (about 415 deg / -55.4 deg mod 360 over 150f, matching 124.7 deg / 45f idle rate; +0x1434 = 1010...), Long switch, double-tap stayed drawn walk (group 0x2/0x1 action 0, no Unsheathed Dash)",
+            "balrel-q404-kenbu-ryuki (quest 404 + Volvidon dummy, PASS, 0 dev logs, 37 hits): Short -> Long (R+X) -> Short (R+A), Ryuki Finisher (X+A), Sengoku Kenbu flurry -> Kaihou boom (124 damage; target 125 = 38% of 330, delivered 1 lower by rounding), no crash or freeze"
+          ],
+          "ui1_menus_and_skills": [
+            "ui1-town-elz-equip-gc",
+            "ui1-town-equip-gc",
+            "ui1-town-smithy",
+            "ui1-v2-def-db",
+            "ui1-v2-def-tf",
+            "ui1-v2-def0-db",
+            "ui1-v2-g43-elz",
+            "ui1-v2-ui1-elz"
+          ],
+          "earlier_releases_history": {
+            "exact_release_payload": [
+              "r1-release-ms-q404 (quest 404 Magnet Spike draw, attacks, MS HUD \u2014 PASS)",
+              "r2-release-tonfa-q404 (quest 404 crafted Gold Secure carry, draw, X/A attacks, mode switch, no Tonfa dev-log lines \u2014 PASS)",
+              "r3-release-smithy (Great Sword list, page 3 'Tonfa', 124-family list, craft + equip Gold Secure, model carried \u2014 PASS)"
+            ],
+            "smithy_and_catalog": [
+              "h1-smithy-first / h2-smithy-control (caught & fixed gen32 forge-category crash)",
+              "h3-smithy-live1 (GS + Tonfa lists open; Gold Secure crafted & equipped)",
+              "h4-box-page2 (box page 2 visibility, Lv 1->2 upgrade, save/reload persistence)",
+              "h5-live2 ('Tonfa' header, 3D smithy preview, village carry, box sort after Bow / before Head)",
+              "h6-goldsecure-q404 (quest 404 carry, draw, X/A combos, mode switch with crafted Gold Secure)",
+              "h7-full-sell (full 124 cohort: 4 forge pages incl. family 66 Ophion Tonfa 'Flash', per-family 3D previews, craft-to-box, sell Gold Secure at 680z)"
+            ],
+            "tonfa_combat_and_coexistence": [
+              "gen13-tonfa-q404-b / gen13-ms-q404 (ground combos, Short/Long reach 480/550/620 cm, MS parity)",
+              "w18-s0*-q404 (charges & EX Lv3)",
+              "w19-s1*-q404 (Steps & EX evades)",
+              "w20-s3b*-q404 (Unsheathed Dash & super-armor)",
+              "w11r-hud-q404 / w11r-icon-town (HUD & icons)",
+              "w21-s4a2-q404 (jumps, moving draw, dash sheathe)",
+              "w23-s4b3-q404 (air combo 11->52->53->54, mount=0)",
+              "w24-q404 / w31t50-q404 (Kenbu & Kaihou tiers 50/100/200)",
+              "w26 (evade contact & recovery cancels, arena 630)",
+              "w22c (held guard, arena 630)",
+              "w27-fxsnd-q404 (FX & 3D sounds)"
+            ],
+            "user_reported_live_play": [
+              "user-test-kit-gen30: the user played the gen30 test kit and reported the Ryuki burst and Kaihou boom damaging monsters"
+            ],
+            "hf1_release_payload": [
+              "hf1-base-g41-q404 (control: first beta.1 release payload): right stick held during an X attack turned the camera 16.6 deg in 100 frames and during an X,X,X combo 2.7 deg in 150 frames (idle drawn: 124.5 deg in 45 frames); system ids +0x1434 read 0 mid-attack; a double-tap of the movement stick started the Unsheathed Dash (action tags 704 Dash / 705 Dash Stop)",
+              "hf1-fix-q404 (HF1 release payload): camera turned at the idle rate during attacks: about 274 deg in 100 frames during the X attack and about 414 deg in 150 frames during the X,X,X combo (2.74-2.77 deg per frame, same as idle 124.5 deg / 45 frames); system ids +0x1434 = 08 08 mid-attack; the same double-tap gave a normal drawn walk (group 2 / 1, action 0), no dash"
+            ]
+          }
+        }
+      },
+      "v0_4_0_beta_1_and_earlier_history": {
+        "v0_4_0_beta_1_packaged_zip": [
+          "balrel-town-menus (town, PASS, 0 dev logs): Smithy Forge DB/MS/Tonfa side-by-side + Equipment Box Elzeacta (330 / Fire 19), Veira Estarze (85 / Ice 11 / Def +12), Wicked Sting (307 / Def +60 / Purple) next to DB Ma'at Shu and MS",
+          "balrel-town-elz-equip (town, PASS, 0 dev logs): equipped Elzeacta Lv5 shows identical Attack 330, Fire 19, Sharpness, MAX crown, and Blademaster across Town Status, Town Equipment, and Equipment Box",
+          "balrel-q404-combat (quest 404, PASS, 0 dev logs): in-quest Status (330 / Fire 19), draw, X combo with right-stick camera turn (about 415 deg / -55.4 deg mod 360 over 150f, matching 124.7 deg / 45f idle rate; +0x1434 = 1010...), Long switch, double-tap stayed drawn walk (group 0x2/0x1 action 0, no Unsheathed Dash)",
+          "balrel-q404-kenbu-ryuki (quest 404 + Volvidon dummy, PASS, 0 dev logs, 37 hits): Short -> Long (R+X) -> Short (R+A), Ryuki Finisher (X+A), Sengoku Kenbu flurry -> Kaihou boom (124 damage; target 125 = 38% of 330, delivered 1 lower by rounding), no crash or freeze"
+        ],
+        "ui1_menus_and_skills": [
+          "ui1-town-elz-equip-gc",
+          "ui1-town-equip-gc",
+          "ui1-town-smithy",
+          "ui1-v2-def-db",
+          "ui1-v2-def-tf",
+          "ui1-v2-def0-db",
+          "ui1-v2-g43-elz",
+          "ui1-v2-ui1-elz"
+        ],
+        "earlier_releases_history": {
+          "exact_release_payload": [
+            "r1-release-ms-q404 (quest 404 Magnet Spike draw, attacks, MS HUD \u2014 PASS)",
+            "r2-release-tonfa-q404 (quest 404 crafted Gold Secure carry, draw, X/A attacks, mode switch, no Tonfa dev-log lines \u2014 PASS)",
+            "r3-release-smithy (Great Sword list, page 3 'Tonfa', 124-family list, craft + equip Gold Secure, model carried \u2014 PASS)"
+          ],
+          "smithy_and_catalog": [
+            "h1-smithy-first / h2-smithy-control (caught & fixed gen32 forge-category crash)",
+            "h3-smithy-live1 (GS + Tonfa lists open; Gold Secure crafted & equipped)",
+            "h4-box-page2 (box page 2 visibility, Lv 1->2 upgrade, save/reload persistence)",
+            "h5-live2 ('Tonfa' header, 3D smithy preview, village carry, box sort after Bow / before Head)",
+            "h6-goldsecure-q404 (quest 404 carry, draw, X/A combos, mode switch with crafted Gold Secure)",
+            "h7-full-sell (full 124 cohort: 4 forge pages incl. family 66 Ophion Tonfa 'Flash', per-family 3D previews, craft-to-box, sell Gold Secure at 680z)"
+          ],
+          "tonfa_combat_and_coexistence": [
+            "gen13-tonfa-q404-b / gen13-ms-q404 (ground combos, Short/Long reach 480/550/620 cm, MS parity)",
+            "w18-s0*-q404 (charges & EX Lv3)",
+            "w19-s1*-q404 (Steps & EX evades)",
+            "w20-s3b*-q404 (Unsheathed Dash & super-armor)",
+            "w11r-hud-q404 / w11r-icon-town (HUD & icons)",
+            "w21-s4a2-q404 (jumps, moving draw, dash sheathe)",
+            "w23-s4b3-q404 (air combo 11->52->53->54, mount=0)",
+            "w24-q404 / w31t50-q404 (Kenbu & Kaihou tiers 50/100/200)",
+            "w26 (evade contact & recovery cancels, arena 630)",
+            "w22c (held guard, arena 630)",
+            "w27-fxsnd-q404 (FX & 3D sounds)"
+          ],
+          "user_reported_live_play": [
+            "user-test-kit-gen30: the user played the gen30 test kit and reported the Ryuki burst and Kaihou boom damaging monsters"
+          ],
+          "hf1_release_payload": [
+            "hf1-base-g41-q404 (control: first beta.1 release payload): right stick held during an X attack turned the camera 16.6 deg in 100 frames and during an X,X,X combo 2.7 deg in 150 frames (idle drawn: 124.5 deg in 45 frames); system ids +0x1434 read 0 mid-attack; a double-tap of the movement stick started the Unsheathed Dash (action tags 704 Dash / 705 Dash Stop)",
+            "hf1-fix-q404 (HF1 release payload): camera turned at the idle rate during attacks: about 274 deg in 100 frames during the X attack and about 414 deg in 150 frames during the X,X,X combo (2.74-2.77 deg per frame, same as idle 124.5 deg / 45 frames); system ids +0x1434 = 08 08 mid-attack; the same double-tap gave a normal drawn walk (group 2 / 1, action 0), no dash"
+          ]
+        }
+      }
+    }
   },
   "not_live_tested": [
-    "Connected multiplayer & split screen (D83; known sync gaps in MP1-readiness.md)",
-    "80 disabled w11t1 Tonfa families (D82)",
-    "Guard Points, Guard Up, and rear-angle guard live (offline Unicorn 645 checks only)",
-    "Palico smithy 'Scrap List' header live (offline Unicorn only)",
-    "Tonfa branch upgrades, Ukemi / EX-evade 450-tick buff live, drawn ledge fall live",
-    "Switch emulators, Switch hardware, non-0.18.0 MHGURecomp versions"
+    "Sounds were not added. Tonfa attacks have no hunter voice, footsteps, armour foley or system SE; only weapon cues play. MSS operations remain untraced and the test harness is muted.",
+    "Ryuki Head/Body/Tail proc visuals and mechanics are absent.",
+    "Hand auras have not been seen in game.",
+    "Frontier effect features are not converted: F emitters, colour flag 0x40, mesh flipbooks and rotation curves. The 27 mesh animations are frozen to their first keyframe.",
+    "Charge, EX release and aerial ki blast have not been played live as complete moves.",
+    "Magnet Spike has the same specular colour bug. It is not fixed in this release; its effects live in ms-balance-pass.",
+    "Connected multiplayer and split screen remain untested. The 80 families requiring the second auxiliary animation bank remain disabled.",
+    "Connected multiplayer and split screen; 80 w11t1 families remain disabled.",
+    "Non-0.18.0 MHGURecomp runtimes, Switch emulators/hardware."
   ],
-  "version_confirmed_by_user": "DECISIONS 90",
-  "hotfix_hf1": {
-    "evidence": "C",
-    "decisions": [
-      95,
-      96
+  "tonfa_vfx3": {
+    "what_is_new": [
+      "Swing trails on regular Tonfa attacks: 88 arcs over 41 motion slots show a pale grey-white crescent at the swing frame. Watched live on action 14 (X) only; the other arcs use the same mechanism but were not individually watched. Frontier uses a pale-green ribbon; ours is the Great Sword crescent without tint. It stays where it was posted for about 25 frames instead of following the hunter.",
+      "Colour fix for converted Model-unit effects, including the black shards, blue swirl, black sphere and blue lightning: 19 effect materials had their specular slot bound to the colour atlas.",
+      "Ryuki effects wired: green/yellow/red hit buildup, finisher contact, ready pulse, lock-on, countdown pulse and detonate.",
+      "Technical: seven of ten IPS patch files differ from v0.4.2 by accepted relocations only: 75 relocated words at 15 existing sites. The 102 hooks and 188 records are unchanged; no sites were added or removed and no record lengths changed."
     ],
-    "source_delta_vs_gen41": [
-      "porting/module/tf_native.c"
+    "known_gaps": [
+      "Sounds were not added. Tonfa attacks have no hunter voice, footsteps, armour foley or system SE; only weapon cues play. MSS operations remain untraced and the test harness is muted.",
+      "Ryuki Head/Body/Tail proc visuals and mechanics are absent.",
+      "Hand auras have not been seen in game.",
+      "Frontier effect features are not converted: F emitters, colour flag 0x40, mesh flipbooks and rotation curves. The 27 mesh animations are frozen to their first keyframe.",
+      "Charge, EX release and aerial ki blast have not been played live as complete moves.",
+      "Magnet Spike has the same specular colour bug. It is not fixed in this release; its effects live in ms-balance-pass.",
+      "Connected multiplayer and split screen remain untested. The 80 families requiring the second auxiliary animation bank remain disabled."
     ],
-    "camera": "During Tonfa actions the input code zeroed player +0x1424..+0x1443. +0x1434..+0x1443 is GU's system-input set (0x285ea0) holding the camera directions 1..4 that the quest camera polls through vtable slot 186 (0x285ee8), plus item-bar inputs. HF1 clears only the class ids +0x1424..+0x1433.",
-    "unsheathed_dash": "Release build only (WP_TF_RELEASE): the double-tap detector (the only producer of logical input bit 11) is not run, so Unsheathed Dash, Dash Attack, Dash Jump and Dash Sheathe cannot start. Dev/test build modes keep it.",
-    "compiled_code_proof": "scratch/HF1/elf-proof.md: release input() no longer calls tf_dash_tick; the zero store at +0x1424 is 16 bytes (was 32)"
-  }
+    "registry_sha256": "04d19eb73618bc1ee17d6c582a738be9d060d8cbaef1431d070fce4fef1c131c",
+    "accepted_relocations_contract": "contracts/accepted/L2-VFX3-reservations-gen46.accepted.json",
+    "seven_modes_changed": true,
+    "relocated_words_all_ten_modes": 75,
+    "distinct_existing_sites": 15
+  },
+  "release_evidence": {
+    "path": "scratch/R043/swing-arcs-sheet.png",
+    "release_path": "evidence/swing-arcs-sheet.png",
+    "sha256": "a9802f6a5ea46a70fa7bd3b7b8b4dc242fa2dbdacec20cc03a0d20cf9d4ab99e"
+  },
+  "live_attempts": {
+    "r043-q404-kenbu-elz": {
+      "kind": "kenbu-elz",
+      "attempt_number": 1,
+      "retry_attempt_number": null,
+      "outcome": "FAIL",
+      "reason": "No124-damage Kaihou hit; opening/early combo differs from passing reference.",
+      "exit_code": 0,
+      "fatal": false,
+      "game_closed": true,
+      "source_save_unchanged": true,
+      "data_unchanged": true,
+      "cache_deleted": true,
+      "dev_log_lines": 0,
+      "report_path": "runs/r043-q404-kenbu-elz/report.json",
+      "report_sha256": "f7f2650ab0a64d9dbc68b693a5a6b2f8cd5848a78901c87bb6924531678924ef",
+      "first_12_action_transitions": {
+        "do": [
+          {
+            "line": "[moves] 1275 pl 0c22b2e0 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1275,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1432 pl 0c22b2e0 do 0002:002 param 1 (from 004ea670)",
+            "frame": 1432,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1641 pl 0c22b2e0 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1641,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1662 pl 0c22b2e0 do 0002:002 param 1 (from 004ea670)",
+            "frame": 1662,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1692 pl 0c22b2e0 do 0002:003 param 0 (from 004e7920)",
+            "frame": 1692,
+            "action": "0002:003"
+          },
+          {
+            "line": "[moves] 1723 pl 0c22b2e0 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1723,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1903 pl 0c22b2e0 do 0001:001 param 0 (from 004ea670)",
+            "frame": 1903,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1975 pl 0c22b2e0 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1975,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1994 pl 0c22b2e0 do 0010:014 param 0 (from 004ea670)",
+            "frame": 1994,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 2030 pl 0c22b2e0 do 0010:091 param 0 (from 02d7cbc8)",
+            "frame": 2030,
+            "action": "0010:091"
+          },
+          {
+            "line": "[moves] 2042 pl 0c22b2e0 do 0010:098 param 0 (from 02d7cbc8)",
+            "frame": 2042,
+            "action": "0010:098"
+          },
+          {
+            "line": "[moves] 2077 pl 0c22b2e0 do 0010:083 param 0 (from 02d7cbc8)",
+            "frame": 2077,
+            "action": "0010:083"
+          }
+        ],
+        "is": [
+          {
+            "line": "[moves] 1294 pl 0c22b2e0 is 0001:000 (48484.706 s)",
+            "frame": 1294,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1433 pl 0c22b2e0 is 0002:002 (48487.023 s)",
+            "frame": 1433,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1662 pl 0c22b2e0 is 0001:000 (48491.575 s)",
+            "frame": 1662,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1663 pl 0c22b2e0 is 0002:002 (48491.591 s)",
+            "frame": 1663,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1693 pl 0c22b2e0 is 0002:003 (48492.091 s)",
+            "frame": 1693,
+            "action": "0002:003"
+          },
+          {
+            "line": "[moves] 1724 pl 0c22b2e0 is 0001:000 (48492.608 s)",
+            "frame": 1724,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1904 pl 0c22b2e0 is 0001:001 (48495.608 s)",
+            "frame": 1904,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1976 pl 0c22b2e0 is 0001:000 (48496.808 s)",
+            "frame": 1976,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1995 pl 0c22b2e0 is 0010:014 (48497.125 s)",
+            "frame": 1995,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 2031 pl 0c22b2e0 is 0010:091 (48497.906 s)",
+            "frame": 2031,
+            "action": "0010:091"
+          },
+          {
+            "line": "[moves] 2043 pl 0c22b2e0 is 0010:098 (48498.106 s)",
+            "frame": 2043,
+            "action": "0010:098"
+          },
+          {
+            "line": "[moves] 2078 pl 0c22b2e0 is 0010:083 (48499.144 s)",
+            "frame": 2078,
+            "action": "0010:083"
+          }
+        ]
+      },
+      "assessment": {
+        "status": "FAIL_REQUIRED_KAIHOU_BURST_NOT_CONFIRMED",
+        "launched": true,
+        "report_sha256": "f7f2650ab0a64d9dbc68b693a5a6b2f8cd5848a78901c87bb6924531678924ef",
+        "exit_code": 0,
+        "fatal": false,
+        "failure": null,
+        "game_closed": true,
+        "source_save_unchanged": true,
+        "data_unchanged": true,
+        "cache_deleted": true,
+        "dummy_hit_count": 39,
+        "last_damage": 20,
+        "expected_124_damage_present": false,
+        "kenbu_sequence_057_125_058": true
+      }
+    },
+    "r043-q404-hud-ex": {
+      "kind": "hud-ex",
+      "attempt_number": 1,
+      "retry_attempt_number": null,
+      "outcome": "FAIL",
+      "reason": "Early second-EX screenshot missed the >0.6-bar drop threshold; final shot dropped further.",
+      "exit_code": 0,
+      "fatal": false,
+      "game_closed": true,
+      "source_save_unchanged": true,
+      "data_unchanged": true,
+      "cache_deleted": true,
+      "dev_log_lines": 0,
+      "report_path": "runs/r043-q404-hud-ex/report.json",
+      "report_sha256": "e79ca1c297fad9869059d7db1e43ed6ceea68085a2a22bc294ac9256cd5d3a44",
+      "first_12_action_transitions": {
+        "do": [
+          {
+            "line": "[moves] 1251 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1251,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1403 pl 0c0ea830 do 0002:002 param 1 (from 004ea670)",
+            "frame": 1403,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1657 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1657,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1825 pl 0c0ea830 do 0001:001 param 0 (from 004ea670)",
+            "frame": 1825,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1889 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1889,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1924 pl 0c0ea830 do 0010:014 param 0 (from 004ea670)",
+            "frame": 1924,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 1960 pl 0c0ea830 do 0010:028 param 0 (from 02d7cbc8)",
+            "frame": 1960,
+            "action": "0010:028"
+          },
+          {
+            "line": "[moves] 1992 pl 0c0ea830 do 0010:024 param 0 (from 02d7cbc8)",
+            "frame": 1992,
+            "action": "0010:024"
+          },
+          {
+            "line": "[moves] 2044 pl 0c0ea830 do 0010:061 param 0 (from 02d7cbc8)",
+            "frame": 2044,
+            "action": "0010:061"
+          },
+          {
+            "line": "[moves] 2102 pl 0c0ea830 do 0010:017 param 0 (from 02d7cbc8)",
+            "frame": 2102,
+            "action": "0010:017"
+          },
+          {
+            "line": "[moves] 2154 pl 0c0ea830 do 0010:044 param 0 (from 02d7cbc8)",
+            "frame": 2154,
+            "action": "0010:044"
+          },
+          {
+            "line": "[moves] 2218 pl 0c0ea830 do 0010:045 param 0 (from 02d7cbc8)",
+            "frame": 2218,
+            "action": "0010:045"
+          }
+        ],
+        "is": [
+          {
+            "line": "[moves] 1270 pl 0c0ea830 is 0001:000 (48558.646 s)",
+            "frame": 1270,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1404 pl 0c0ea830 is 0002:002 (48561.510 s)",
+            "frame": 1404,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1678 pl 0c0ea830 is 0001:000 (48566.076 s)",
+            "frame": 1678,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1826 pl 0c0ea830 is 0001:001 (48568.543 s)",
+            "frame": 1826,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1890 pl 0c0ea830 is 0001:000 (48569.748 s)",
+            "frame": 1890,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1925 pl 0c0ea830 is 0010:014 (48570.842 s)",
+            "frame": 1925,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 1961 pl 0c0ea830 is 0010:028 (48571.442 s)",
+            "frame": 1961,
+            "action": "0010:028"
+          },
+          {
+            "line": "[moves] 1993 pl 0c0ea830 is 0010:024 (48571.975 s)",
+            "frame": 1993,
+            "action": "0010:024"
+          },
+          {
+            "line": "[moves] 2045 pl 0c0ea830 is 0010:061 (48572.842 s)",
+            "frame": 2045,
+            "action": "0010:061"
+          },
+          {
+            "line": "[moves] 2103 pl 0c0ea830 is 0010:017 (48573.808 s)",
+            "frame": 2103,
+            "action": "0010:017"
+          },
+          {
+            "line": "[moves] 2155 pl 0c0ea830 is 0010:044 (48574.675 s)",
+            "frame": 2155,
+            "action": "0010:044"
+          },
+          {
+            "line": "[moves] 2219 pl 0c0ea830 is 0010:045 (48575.742 s)",
+            "frame": 2219,
+            "action": "0010:045"
+          }
+        ]
+      },
+      "assessment": {
+        "status": "FAIL_HUD",
+        "launched": true,
+        "report_sha256": "e79ca1c297fad9869059d7db1e43ed6ceea68085a2a22bc294ac9256cd5d3a44",
+        "exit_code": 0,
+        "fatal": false,
+        "failure": null,
+        "game_closed": true,
+        "source_save_unchanged": true,
+        "data_unchanged": true,
+        "cache_deleted": true,
+        "checks": {
+          "two_zr_ex_evades": true,
+          "R_and_RY_gauges_unchanged": true,
+          "ex_consumption": true,
+          "combo_not_consumed": true,
+          "combo_timer_only": true,
+          "second_ex_consumption": false
+        },
+        "gauge_measurements": {
+          "t00_round1": {
+            "top_ex_bars": 1.02,
+            "bottom_combo_bars": 1.5
+          },
+          "t01_round2": {
+            "top_ex_bars": 2.51,
+            "bottom_combo_bars": 2.5
+          },
+          "t02_gauges_filled": {
+            "top_ex_bars": 4.2,
+            "bottom_combo_bars": 3.5
+          },
+          "t03_after_R_alone": {
+            "top_ex_bars": 4.2,
+            "bottom_combo_bars": 3.5
+          },
+          "t04_after_R_Y": {
+            "top_ex_bars": 4.2,
+            "bottom_combo_bars": 3.5
+          },
+          "t05_zr_ex_evade": {
+            "top_ex_bars": 3.39,
+            "bottom_combo_bars": 3.5
+          },
+          "t06_after_ex": {
+            "top_ex_bars": 3.43,
+            "bottom_combo_bars": 3.5
+          },
+          "t07_after_timer": {
+            "top_ex_bars": 3.43,
+            "bottom_combo_bars": 0.0
+          },
+          "t08_second_ex": {
+            "top_ex_bars": 2.83,
+            "bottom_combo_bars": 0.0
+          },
+          "t09_end": {
+            "top_ex_bars": 2.54,
+            "bottom_combo_bars": 0.0
+          }
+        }
+      }
+    },
+    "r043-q721-ledge": {
+      "kind": "ledge",
+      "attempt_number": 1,
+      "retry_attempt_number": null,
+      "outcome": "PASS",
+      "reason": null,
+      "exit_code": 0,
+      "fatal": false,
+      "game_closed": true,
+      "source_save_unchanged": true,
+      "data_unchanged": true,
+      "cache_deleted": true,
+      "dev_log_lines": 0,
+      "report_path": "runs/r043-q721-ledge/report.json",
+      "report_sha256": "d26dc2ca036d78ce40f5c6764b73ec110545e5100d7aae17121df454979a1bbf",
+      "first_12_action_transitions": {
+        "do": [
+          {
+            "line": "[moves] 1263 pl 0c0e9a10 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1263,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 2565 pl 0c0e9a10 do 0002:001 param 1 (from 004ea670)",
+            "frame": 2565,
+            "action": "0002:001"
+          },
+          {
+            "line": "[moves] 2801 pl 0c0e9a10 do 0004:001 param 0 (from 004e8764)",
+            "frame": 2801,
+            "action": "0004:001"
+          },
+          {
+            "line": "[moves] 2809 pl 0c0e9a10 do 0002:023 param 0 (from 004cb594)",
+            "frame": 2809,
+            "action": "0002:023"
+          },
+          {
+            "line": "[moves] 2819 pl 0c0e9a10 do 0002:022 param 0 (from 0049be90)",
+            "frame": 2819,
+            "action": "0002:022"
+          },
+          {
+            "line": "[moves] 2854 pl 0c0e9a10 do 0004:001 param 0 (from 004e8764)",
+            "frame": 2854,
+            "action": "0004:001"
+          },
+          {
+            "line": "[moves] 2861 pl 0c0e9a10 do 0002:023 param 0 (from 004cb594)",
+            "frame": 2861,
+            "action": "0002:023"
+          },
+          {
+            "line": "[moves] 2903 pl 0c0e9a10 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 2903,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 2924 pl 0c0e9a10 do 0002:001 param 1 (from 004ea670)",
+            "frame": 2924,
+            "action": "0002:001"
+          },
+          {
+            "line": "[moves] 2965 pl 0c0e9a10 do 0002:003 param 0 (from 004e7780)",
+            "frame": 2965,
+            "action": "0002:003"
+          },
+          {
+            "line": "[moves] 2994 pl 0c0e9a10 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 2994,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 3012 pl 0c0e9a10 do 0001:001 param 0 (from 004ea670)",
+            "frame": 3012,
+            "action": "0001:001"
+          }
+        ],
+        "is": [
+          {
+            "line": "[moves] 2432 pl 0c0e9a10 is 0001:000 (48672.208 s)",
+            "frame": 2432,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 2566 pl 0c0e9a10 is 0002:001 (48674.441 s)",
+            "frame": 2566,
+            "action": "0002:001"
+          },
+          {
+            "line": "[moves] 2802 pl 0c0e9a10 is 0004:001 (48678.585 s)",
+            "frame": 2802,
+            "action": "0004:001"
+          },
+          {
+            "line": "[moves] 2810 pl 0c0e9a10 is 0002:023 (48678.719 s)",
+            "frame": 2810,
+            "action": "0002:023"
+          },
+          {
+            "line": "[moves] 2820 pl 0c0e9a10 is 0002:022 (48678.885 s)",
+            "frame": 2820,
+            "action": "0002:022"
+          },
+          {
+            "line": "[moves] 2855 pl 0c0e9a10 is 0004:001 (48679.904 s)",
+            "frame": 2855,
+            "action": "0004:001"
+          },
+          {
+            "line": "[moves] 2862 pl 0c0e9a10 is 0002:023 (48680.020 s)",
+            "frame": 2862,
+            "action": "0002:023"
+          },
+          {
+            "line": "[moves] 2924 pl 0c0e9a10 is 0001:000 (48681.144 s)",
+            "frame": 2924,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 2925 pl 0c0e9a10 is 0002:001 (48681.161 s)",
+            "frame": 2925,
+            "action": "0002:001"
+          },
+          {
+            "line": "[moves] 2966 pl 0c0e9a10 is 0002:003 (48681.844 s)",
+            "frame": 2966,
+            "action": "0002:003"
+          },
+          {
+            "line": "[moves] 2995 pl 0c0e9a10 is 0001:000 (48682.328 s)",
+            "frame": 2995,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 3013 pl 0c0e9a10 is 0001:001 (48682.628 s)",
+            "frame": 3013,
+            "action": "0001:001"
+          }
+        ]
+      },
+      "assessment": {
+        "status": "PASS",
+        "launched": true,
+        "report_sha256": "d26dc2ca036d78ce40f5c6764b73ec110545e5100d7aae17121df454979a1bbf",
+        "exit_code": 0,
+        "fatal": false,
+        "failure": null,
+        "game_closed": true,
+        "source_save_unchanged": true,
+        "data_unchanged": true,
+        "cache_deleted": true,
+        "fall_frames": [
+          3322,
+          3499
+        ],
+        "landing_frames": [
+          3348,
+          3511
+        ],
+        "landing_gaps": [
+          26,
+          12
+        ]
+      }
+    },
+    "r043-ms313-town": {
+      "kind": "ms313-town",
+      "attempt_number": 1,
+      "retry_attempt_number": null,
+      "outcome": "PASS",
+      "reason": null,
+      "exit_code": 0,
+      "fatal": false,
+      "game_closed": true,
+      "source_save_unchanged": true,
+      "data_unchanged": true,
+      "cache_deleted": true,
+      "dev_log_lines": 0,
+      "report_path": "runs/r043-ms313-town/report.json",
+      "report_sha256": "dca40079970006ce32cfe19786d1f794b0d2c250b78f359e3045b941c9c949ee",
+      "first_12_action_transitions": {
+        "do": [],
+        "is": []
+      },
+      "assessment": {
+        "status": "PASS",
+        "launched": true,
+        "report_sha256": "dca40079970006ce32cfe19786d1f794b0d2c250b78f359e3045b941c9c949ee",
+        "exit_code": 0,
+        "fatal": false,
+        "failure": null,
+        "game_closed": true,
+        "source_save_unchanged": true,
+        "data_unchanged": true,
+        "cache_deleted": true,
+        "equipment": {
+          "type": 12,
+          "level_minus_1": 6,
+          "id": 45
+        }
+      }
+    },
+    "r043-ms313-q404": {
+      "kind": "ms313-q404",
+      "attempt_number": 1,
+      "retry_attempt_number": null,
+      "outcome": "PASS",
+      "reason": null,
+      "exit_code": 0,
+      "fatal": false,
+      "game_closed": true,
+      "source_save_unchanged": true,
+      "data_unchanged": true,
+      "cache_deleted": true,
+      "dev_log_lines": 0,
+      "report_path": "runs/r043-ms313-q404/report.json",
+      "report_sha256": "b878c3b2986ae7f3829e8af88cf549bdaab46fba8fb74a1d9627dbd955e0dd29",
+      "first_12_action_transitions": {
+        "do": [
+          {
+            "line": "[moves] 1251 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1251,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1408 pl 0c0ea830 do 0001:001 param 0 (from 004ea670)",
+            "frame": 1408,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1458 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1458,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1590 pl 0c0ea830 do 0002:000 param 0 (from 004ea670)",
+            "frame": 1590,
+            "action": "0002:000"
+          },
+          {
+            "line": "[moves] 1650 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1650,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1688 pl 0c0ea830 do 0001:006 param 0 (from 004ea670)",
+            "frame": 1688,
+            "action": "0001:006"
+          },
+          {
+            "line": "[moves] 1750 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1750,
+            "action": "0001:000"
+          }
+        ],
+        "is": [
+          {
+            "line": "[moves] 1261 pl 0c0ea830 is 0001:000 (48763.775 s)",
+            "frame": 1261,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1409 pl 0c0ea830 is 0001:001 (48766.803 s)",
+            "frame": 1409,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1459 pl 0c0ea830 is 0001:000 (48767.636 s)",
+            "frame": 1459,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1591 pl 0c0ea830 is 0002:000 (48769.836 s)",
+            "frame": 1591,
+            "action": "0002:000"
+          },
+          {
+            "line": "[moves] 1651 pl 0c0ea830 is 0001:000 (48770.836 s)",
+            "frame": 1651,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1689 pl 0c0ea830 is 0001:006 (48771.470 s)",
+            "frame": 1689,
+            "action": "0001:006"
+          },
+          {
+            "line": "[moves] 1751 pl 0c0ea830 is 0001:000 (48772.503 s)",
+            "frame": 1751,
+            "action": "0001:000"
+          }
+        ]
+      },
+      "assessment": {
+        "status": "PASS",
+        "launched": true,
+        "report_sha256": "b878c3b2986ae7f3829e8af88cf549bdaab46fba8fb74a1d9627dbd955e0dd29",
+        "exit_code": 0,
+        "fatal": false,
+        "failure": null,
+        "game_closed": true,
+        "source_save_unchanged": true,
+        "data_unchanged": true,
+        "cache_deleted": true,
+        "equipment": {
+          "type": 12,
+          "level_minus_1": 6,
+          "id": 45
+        }
+      }
+    },
+    "r043b-kenbu-elz-a1": {
+      "kind": "kenbu-elz",
+      "attempt_number": 2,
+      "retry_attempt_number": 1,
+      "outcome": "FAIL",
+      "reason": "No124-damage Kaihou hit; opening/early combo differs from passing reference.",
+      "exit_code": 0,
+      "fatal": false,
+      "game_closed": true,
+      "source_save_unchanged": true,
+      "data_unchanged": true,
+      "cache_deleted": true,
+      "dev_log_lines": 0,
+      "report_path": "runs/r043b-kenbu-elz-a1/report.json",
+      "report_sha256": "29ceea3e209df62f88d80bc6a6e585efac93fe0daf8caf2258ab6e02f1aa6aff",
+      "first_12_action_transitions": {
+        "do": [
+          {
+            "line": "[moves] 1244 pl 0c156540 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1244,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1382 pl 0c156540 do 0002:002 param 1 (from 004ea670)",
+            "frame": 1382,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1626 pl 0c156540 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1626,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1860 pl 0c156540 do 0001:001 param 0 (from 004ea670)",
+            "frame": 1860,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1920 pl 0c156540 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1920,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1943 pl 0c156540 do 0010:014 param 0 (from 004ea670)",
+            "frame": 1943,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 1977 pl 0c156540 do 0010:028 param 0 (from 02d7cbc8)",
+            "frame": 1977,
+            "action": "0010:028"
+          },
+          {
+            "line": "[moves] 2015 pl 0c156540 do 0010:024 param 0 (from 02d7cbc8)",
+            "frame": 2015,
+            "action": "0010:024"
+          },
+          {
+            "line": "[moves] 2067 pl 0c156540 do 0010:061 param 0 (from 02d7cbc8)",
+            "frame": 2067,
+            "action": "0010:061"
+          },
+          {
+            "line": "[moves] 2133 pl 0c156540 do 0010:017 param 0 (from 02d7cbc8)",
+            "frame": 2133,
+            "action": "0010:017"
+          },
+          {
+            "line": "[moves] 2193 pl 0c156540 do 0010:044 param 0 (from 02d7cbc8)",
+            "frame": 2193,
+            "action": "0010:044"
+          },
+          {
+            "line": "[moves] 2273 pl 0c156540 do 0010:045 param 0 (from 02d7cbc8)",
+            "frame": 2273,
+            "action": "0010:045"
+          }
+        ],
+        "is": [
+          {
+            "line": "[moves] 1263 pl 0c156540 is 0001:000 (49272.407 s)",
+            "frame": 1263,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1383 pl 0c156540 is 0002:002 (49275.023 s)",
+            "frame": 1383,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1647 pl 0c156540 is 0001:000 (49279.585 s)",
+            "frame": 1647,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1861 pl 0c156540 is 0001:001 (49283.152 s)",
+            "frame": 1861,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1921 pl 0c156540 is 0001:000 (49284.353 s)",
+            "frame": 1921,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1944 pl 0c156540 is 0010:014 (49285.150 s)",
+            "frame": 1944,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 1978 pl 0c156540 is 0010:028 (49285.827 s)",
+            "frame": 1978,
+            "action": "0010:028"
+          },
+          {
+            "line": "[moves] 2016 pl 0c156540 is 0010:024 (49286.460 s)",
+            "frame": 2016,
+            "action": "0010:024"
+          },
+          {
+            "line": "[moves] 2068 pl 0c156540 is 0010:061 (49287.327 s)",
+            "frame": 2068,
+            "action": "0010:061"
+          },
+          {
+            "line": "[moves] 2134 pl 0c156540 is 0010:017 (49288.427 s)",
+            "frame": 2134,
+            "action": "0010:017"
+          },
+          {
+            "line": "[moves] 2194 pl 0c156540 is 0010:044 (49289.427 s)",
+            "frame": 2194,
+            "action": "0010:044"
+          },
+          {
+            "line": "[moves] 2274 pl 0c156540 is 0010:045 (49290.760 s)",
+            "frame": 2274,
+            "action": "0010:045"
+          }
+        ]
+      },
+      "assessment": {
+        "label": "r043b-kenbu-elz-a1",
+        "kind": "kenbu-elz",
+        "retry_attempt_number": 1,
+        "process_ok": true,
+        "failure": null,
+        "checks": {
+          "process_and_cleanup": true,
+          "kenbu_057": true,
+          "barrage_125": true,
+          "finish_058": true,
+          "kaihou_124": false
+        },
+        "semantic_pass": false,
+        "first_12_action_transitions": {
+          "do": [
+            {
+              "line": "[moves] 1244 pl 0c156540 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1244,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1382 pl 0c156540 do 0002:002 param 1 (from 004ea670)",
+              "frame": 1382,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1626 pl 0c156540 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1626,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1860 pl 0c156540 do 0001:001 param 0 (from 004ea670)",
+              "frame": 1860,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1920 pl 0c156540 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 1920,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1943 pl 0c156540 do 0010:014 param 0 (from 004ea670)",
+              "frame": 1943,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 1977 pl 0c156540 do 0010:028 param 0 (from 02d7cbc8)",
+              "frame": 1977,
+              "action": "0010:028"
+            },
+            {
+              "line": "[moves] 2015 pl 0c156540 do 0010:024 param 0 (from 02d7cbc8)",
+              "frame": 2015,
+              "action": "0010:024"
+            },
+            {
+              "line": "[moves] 2067 pl 0c156540 do 0010:061 param 0 (from 02d7cbc8)",
+              "frame": 2067,
+              "action": "0010:061"
+            },
+            {
+              "line": "[moves] 2133 pl 0c156540 do 0010:017 param 0 (from 02d7cbc8)",
+              "frame": 2133,
+              "action": "0010:017"
+            },
+            {
+              "line": "[moves] 2193 pl 0c156540 do 0010:044 param 0 (from 02d7cbc8)",
+              "frame": 2193,
+              "action": "0010:044"
+            },
+            {
+              "line": "[moves] 2273 pl 0c156540 do 0010:045 param 0 (from 02d7cbc8)",
+              "frame": 2273,
+              "action": "0010:045"
+            }
+          ],
+          "is": [
+            {
+              "line": "[moves] 1263 pl 0c156540 is 0001:000 (49272.407 s)",
+              "frame": 1263,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1383 pl 0c156540 is 0002:002 (49275.023 s)",
+              "frame": 1383,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1647 pl 0c156540 is 0001:000 (49279.585 s)",
+              "frame": 1647,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1861 pl 0c156540 is 0001:001 (49283.152 s)",
+              "frame": 1861,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1921 pl 0c156540 is 0001:000 (49284.353 s)",
+              "frame": 1921,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1944 pl 0c156540 is 0010:014 (49285.150 s)",
+              "frame": 1944,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 1978 pl 0c156540 is 0010:028 (49285.827 s)",
+              "frame": 1978,
+              "action": "0010:028"
+            },
+            {
+              "line": "[moves] 2016 pl 0c156540 is 0010:024 (49286.460 s)",
+              "frame": 2016,
+              "action": "0010:024"
+            },
+            {
+              "line": "[moves] 2068 pl 0c156540 is 0010:061 (49287.327 s)",
+              "frame": 2068,
+              "action": "0010:061"
+            },
+            {
+              "line": "[moves] 2134 pl 0c156540 is 0010:017 (49288.427 s)",
+              "frame": 2134,
+              "action": "0010:017"
+            },
+            {
+              "line": "[moves] 2194 pl 0c156540 is 0010:044 (49289.427 s)",
+              "frame": 2194,
+              "action": "0010:044"
+            },
+            {
+              "line": "[moves] 2274 pl 0c156540 is 0010:045 (49290.760 s)",
+              "frame": 2274,
+              "action": "0010:045"
+            }
+          ]
+        },
+        "reference_label": "r042-q404-kenbu-elz",
+        "reference_first_12": {
+          "do": [
+            {
+              "line": "[moves] 1310 pl 0c22b2e0 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1310,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1460 pl 0c22b2e0 do 0002:002 param 1 (from 004ea670)",
+              "frame": 1460,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1715 pl 0c22b2e0 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1715,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1975 pl 0c22b2e0 do 0001:001 param 0 (from 004ea670)",
+              "frame": 1975,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 2047 pl 0c22b2e0 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 2047,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2067 pl 0c22b2e0 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2067,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2113 pl 0c22b2e0 do 0010:091 param 0 (from 02d7cbc8)",
+              "frame": 2113,
+              "action": "0010:091"
+            },
+            {
+              "line": "[moves] 2125 pl 0c22b2e0 do 0010:098 param 0 (from 02d7cbc8)",
+              "frame": 2125,
+              "action": "0010:098"
+            },
+            {
+              "line": "[moves] 2173 pl 0c22b2e0 do 0010:083 param 0 (from 02d7cbc8)",
+              "frame": 2173,
+              "action": "0010:083"
+            },
+            {
+              "line": "[moves] 2303 pl 0c22b2e0 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 2303,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2324 pl 0c22b2e0 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2324,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2370 pl 0c22b2e0 do 0010:091 param 0 (from 02d7cbc8)",
+              "frame": 2370,
+              "action": "0010:091"
+            }
+          ],
+          "is": [
+            {
+              "line": "[moves] 1329 pl 0c22b2e0 is 0001:000 (10744.474 s)",
+              "frame": 1329,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1461 pl 0c22b2e0 is 0002:002 (10746.674 s)",
+              "frame": 1461,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1736 pl 0c22b2e0 is 0001:000 (10751.257 s)",
+              "frame": 1736,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1976 pl 0c22b2e0 is 0001:001 (10755.257 s)",
+              "frame": 1976,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 2048 pl 0c22b2e0 is 0001:000 (10756.457 s)",
+              "frame": 2048,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2068 pl 0c22b2e0 is 0010:014 (10756.791 s)",
+              "frame": 2068,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2114 pl 0c22b2e0 is 0010:091 (10757.557 s)",
+              "frame": 2114,
+              "action": "0010:091"
+            },
+            {
+              "line": "[moves] 2126 pl 0c22b2e0 is 0010:098 (10757.758 s)",
+              "frame": 2126,
+              "action": "0010:098"
+            },
+            {
+              "line": "[moves] 2174 pl 0c22b2e0 is 0010:083 (10758.557 s)",
+              "frame": 2174,
+              "action": "0010:083"
+            },
+            {
+              "line": "[moves] 2304 pl 0c22b2e0 is 0001:000 (10760.725 s)",
+              "frame": 2304,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2325 pl 0c22b2e0 is 0010:014 (10761.075 s)",
+              "frame": 2325,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2371 pl 0c22b2e0 is 0010:091 (10761.842 s)",
+              "frame": 2371,
+              "action": "0010:091"
+            }
+          ]
+        },
+        "same_start_as_passing_reference": {
+          "do": false,
+          "is": false
+        },
+        "detail": {
+          "dummy_hit_count": 49,
+          "dummy_hits": [
+            26,
+            20,
+            26,
+            32,
+            16,
+            16,
+            22,
+            22,
+            22,
+            22,
+            12,
+            77,
+            29,
+            24,
+            11,
+            27,
+            23,
+            19,
+            25,
+            0,
+            0,
+            8,
+            27,
+            11,
+            23,
+            36,
+            19,
+            19,
+            21,
+            21,
+            21,
+            21,
+            7,
+            24,
+            24,
+            21,
+            21,
+            25,
+            25,
+            25,
+            11,
+            25,
+            37,
+            37,
+            37,
+            37,
+            37,
+            39,
+            20
+          ]
+        },
+        "report_sha256": "29ceea3e209df62f88d80bc6a6e585efac93fe0daf8caf2258ab6e02f1aa6aff",
+        "payload_unchanged": true
+      }
+    },
+    "r043b-kenbu-elz-a2": {
+      "kind": "kenbu-elz",
+      "attempt_number": 3,
+      "retry_attempt_number": 2,
+      "outcome": "PASS",
+      "reason": null,
+      "exit_code": 0,
+      "fatal": false,
+      "game_closed": true,
+      "source_save_unchanged": true,
+      "data_unchanged": true,
+      "cache_deleted": true,
+      "dev_log_lines": 0,
+      "report_path": "runs/r043b-kenbu-elz-a2/report.json",
+      "report_sha256": "49d0ee02b3994fa359020d5a004e4d083ce88309f424c2440c201588d61bffc3",
+      "first_12_action_transitions": {
+        "do": [
+          {
+            "line": "[moves] 1246 pl 0c122a60 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1246,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1391 pl 0c122a60 do 0002:002 param 1 (from 004ea670)",
+            "frame": 1391,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1644 pl 0c122a60 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1644,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1867 pl 0c122a60 do 0001:001 param 0 (from 004ea670)",
+            "frame": 1867,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1939 pl 0c122a60 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1939,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1956 pl 0c122a60 do 0010:014 param 0 (from 004ea670)",
+            "frame": 1956,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 2002 pl 0c122a60 do 0010:091 param 0 (from 02d7cbc8)",
+            "frame": 2002,
+            "action": "0010:091"
+          },
+          {
+            "line": "[moves] 2014 pl 0c122a60 do 0010:098 param 0 (from 02d7cbc8)",
+            "frame": 2014,
+            "action": "0010:098"
+          },
+          {
+            "line": "[moves] 2064 pl 0c122a60 do 0010:083 param 0 (from 02d7cbc8)",
+            "frame": 2064,
+            "action": "0010:083"
+          },
+          {
+            "line": "[moves] 2186 pl 0c122a60 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 2186,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 2209 pl 0c122a60 do 0010:014 param 0 (from 004ea670)",
+            "frame": 2209,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 2252 pl 0c122a60 do 0010:091 param 0 (from 02d7cbc8)",
+            "frame": 2252,
+            "action": "0010:091"
+          }
+        ],
+        "is": [
+          {
+            "line": "[moves] 1265 pl 0c122a60 is 0001:000 (49368.473 s)",
+            "frame": 1265,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1392 pl 0c122a60 is 0002:002 (49370.589 s)",
+            "frame": 1392,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1657 pl 0c122a60 is 0001:000 (49375.352 s)",
+            "frame": 1657,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1868 pl 0c122a60 is 0001:001 (49379.155 s)",
+            "frame": 1868,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1940 pl 0c122a60 is 0001:000 (49380.355 s)",
+            "frame": 1940,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1957 pl 0c122a60 is 0010:014 (49380.638 s)",
+            "frame": 1957,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 2003 pl 0c122a60 is 0010:091 (49381.405 s)",
+            "frame": 2003,
+            "action": "0010:091"
+          },
+          {
+            "line": "[moves] 2015 pl 0c122a60 is 0010:098 (49381.605 s)",
+            "frame": 2015,
+            "action": "0010:098"
+          },
+          {
+            "line": "[moves] 2065 pl 0c122a60 is 0010:083 (49382.438 s)",
+            "frame": 2065,
+            "action": "0010:083"
+          },
+          {
+            "line": "[moves] 2187 pl 0c122a60 is 0001:000 (49384.619 s)",
+            "frame": 2187,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 2210 pl 0c122a60 is 0010:014 (49385.002 s)",
+            "frame": 2210,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 2253 pl 0c122a60 is 0010:091 (49386.218 s)",
+            "frame": 2253,
+            "action": "0010:091"
+          }
+        ]
+      },
+      "assessment": {
+        "label": "r043b-kenbu-elz-a2",
+        "kind": "kenbu-elz",
+        "retry_attempt_number": 2,
+        "process_ok": true,
+        "failure": null,
+        "checks": {
+          "process_and_cleanup": true,
+          "kenbu_057": true,
+          "barrage_125": true,
+          "finish_058": true,
+          "kaihou_124": true
+        },
+        "semantic_pass": true,
+        "first_12_action_transitions": {
+          "do": [
+            {
+              "line": "[moves] 1246 pl 0c122a60 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1246,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1391 pl 0c122a60 do 0002:002 param 1 (from 004ea670)",
+              "frame": 1391,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1644 pl 0c122a60 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1644,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1867 pl 0c122a60 do 0001:001 param 0 (from 004ea670)",
+              "frame": 1867,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1939 pl 0c122a60 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 1939,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1956 pl 0c122a60 do 0010:014 param 0 (from 004ea670)",
+              "frame": 1956,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2002 pl 0c122a60 do 0010:091 param 0 (from 02d7cbc8)",
+              "frame": 2002,
+              "action": "0010:091"
+            },
+            {
+              "line": "[moves] 2014 pl 0c122a60 do 0010:098 param 0 (from 02d7cbc8)",
+              "frame": 2014,
+              "action": "0010:098"
+            },
+            {
+              "line": "[moves] 2064 pl 0c122a60 do 0010:083 param 0 (from 02d7cbc8)",
+              "frame": 2064,
+              "action": "0010:083"
+            },
+            {
+              "line": "[moves] 2186 pl 0c122a60 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 2186,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2209 pl 0c122a60 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2209,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2252 pl 0c122a60 do 0010:091 param 0 (from 02d7cbc8)",
+              "frame": 2252,
+              "action": "0010:091"
+            }
+          ],
+          "is": [
+            {
+              "line": "[moves] 1265 pl 0c122a60 is 0001:000 (49368.473 s)",
+              "frame": 1265,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1392 pl 0c122a60 is 0002:002 (49370.589 s)",
+              "frame": 1392,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1657 pl 0c122a60 is 0001:000 (49375.352 s)",
+              "frame": 1657,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1868 pl 0c122a60 is 0001:001 (49379.155 s)",
+              "frame": 1868,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1940 pl 0c122a60 is 0001:000 (49380.355 s)",
+              "frame": 1940,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1957 pl 0c122a60 is 0010:014 (49380.638 s)",
+              "frame": 1957,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2003 pl 0c122a60 is 0010:091 (49381.405 s)",
+              "frame": 2003,
+              "action": "0010:091"
+            },
+            {
+              "line": "[moves] 2015 pl 0c122a60 is 0010:098 (49381.605 s)",
+              "frame": 2015,
+              "action": "0010:098"
+            },
+            {
+              "line": "[moves] 2065 pl 0c122a60 is 0010:083 (49382.438 s)",
+              "frame": 2065,
+              "action": "0010:083"
+            },
+            {
+              "line": "[moves] 2187 pl 0c122a60 is 0001:000 (49384.619 s)",
+              "frame": 2187,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2210 pl 0c122a60 is 0010:014 (49385.002 s)",
+              "frame": 2210,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2253 pl 0c122a60 is 0010:091 (49386.218 s)",
+              "frame": 2253,
+              "action": "0010:091"
+            }
+          ]
+        },
+        "reference_label": "r042-q404-kenbu-elz",
+        "reference_first_12": {
+          "do": [
+            {
+              "line": "[moves] 1310 pl 0c22b2e0 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1310,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1460 pl 0c22b2e0 do 0002:002 param 1 (from 004ea670)",
+              "frame": 1460,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1715 pl 0c22b2e0 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1715,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1975 pl 0c22b2e0 do 0001:001 param 0 (from 004ea670)",
+              "frame": 1975,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 2047 pl 0c22b2e0 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 2047,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2067 pl 0c22b2e0 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2067,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2113 pl 0c22b2e0 do 0010:091 param 0 (from 02d7cbc8)",
+              "frame": 2113,
+              "action": "0010:091"
+            },
+            {
+              "line": "[moves] 2125 pl 0c22b2e0 do 0010:098 param 0 (from 02d7cbc8)",
+              "frame": 2125,
+              "action": "0010:098"
+            },
+            {
+              "line": "[moves] 2173 pl 0c22b2e0 do 0010:083 param 0 (from 02d7cbc8)",
+              "frame": 2173,
+              "action": "0010:083"
+            },
+            {
+              "line": "[moves] 2303 pl 0c22b2e0 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 2303,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2324 pl 0c22b2e0 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2324,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2370 pl 0c22b2e0 do 0010:091 param 0 (from 02d7cbc8)",
+              "frame": 2370,
+              "action": "0010:091"
+            }
+          ],
+          "is": [
+            {
+              "line": "[moves] 1329 pl 0c22b2e0 is 0001:000 (10744.474 s)",
+              "frame": 1329,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1461 pl 0c22b2e0 is 0002:002 (10746.674 s)",
+              "frame": 1461,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1736 pl 0c22b2e0 is 0001:000 (10751.257 s)",
+              "frame": 1736,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1976 pl 0c22b2e0 is 0001:001 (10755.257 s)",
+              "frame": 1976,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 2048 pl 0c22b2e0 is 0001:000 (10756.457 s)",
+              "frame": 2048,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2068 pl 0c22b2e0 is 0010:014 (10756.791 s)",
+              "frame": 2068,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2114 pl 0c22b2e0 is 0010:091 (10757.557 s)",
+              "frame": 2114,
+              "action": "0010:091"
+            },
+            {
+              "line": "[moves] 2126 pl 0c22b2e0 is 0010:098 (10757.758 s)",
+              "frame": 2126,
+              "action": "0010:098"
+            },
+            {
+              "line": "[moves] 2174 pl 0c22b2e0 is 0010:083 (10758.557 s)",
+              "frame": 2174,
+              "action": "0010:083"
+            },
+            {
+              "line": "[moves] 2304 pl 0c22b2e0 is 0001:000 (10760.725 s)",
+              "frame": 2304,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2325 pl 0c22b2e0 is 0010:014 (10761.075 s)",
+              "frame": 2325,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2371 pl 0c22b2e0 is 0010:091 (10761.842 s)",
+              "frame": 2371,
+              "action": "0010:091"
+            }
+          ]
+        },
+        "same_start_as_passing_reference": {
+          "do": true,
+          "is": true
+        },
+        "detail": {
+          "dummy_hit_count": 38,
+          "dummy_hits": [
+            26,
+            22,
+            18,
+            24,
+            26,
+            22,
+            7,
+            28,
+            23,
+            26,
+            22,
+            18,
+            24,
+            0,
+            0,
+            27,
+            23,
+            36,
+            19,
+            19,
+            21,
+            21,
+            21,
+            21,
+            23,
+            23,
+            23,
+            23,
+            27,
+            27,
+            27,
+            25,
+            35,
+            35,
+            39,
+            20,
+            124,
+            7
+          ]
+        },
+        "report_sha256": "49d0ee02b3994fa359020d5a004e4d083ce88309f424c2440c201588d61bffc3",
+        "payload_unchanged": true
+      }
+    },
+    "r043b-hud-ex-a1": {
+      "kind": "hud-ex",
+      "attempt_number": 2,
+      "retry_attempt_number": 1,
+      "outcome": "PASS",
+      "reason": null,
+      "exit_code": 0,
+      "fatal": false,
+      "game_closed": true,
+      "source_save_unchanged": true,
+      "data_unchanged": true,
+      "cache_deleted": true,
+      "dev_log_lines": 0,
+      "report_path": "runs/r043b-hud-ex-a1/report.json",
+      "report_sha256": "be83a6c4b157c2a553e237c28540f7500a36e43a51a6243f254407971fed1545",
+      "first_12_action_transitions": {
+        "do": [
+          {
+            "line": "[moves] 1258 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1258,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1414 pl 0c0ea830 do 0002:002 param 1 (from 004ea670)",
+            "frame": 1414,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1604 pl 0c0ea830 do 0004:001 param 0 (from 004e8764)",
+            "frame": 1604,
+            "action": "0004:001"
+          },
+          {
+            "line": "[moves] 1633 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1633,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1654 pl 0c0ea830 do 0002:002 param 1 (from 004ea670)",
+            "frame": 1654,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1674 pl 0c0ea830 do 0002:003 param 0 (from 004e7920)",
+            "frame": 1674,
+            "action": "0002:003"
+          },
+          {
+            "line": "[moves] 1705 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1705,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1807 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1807,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1833 pl 0c0ea830 do 0001:001 param 0 (from 004ea670)",
+            "frame": 1833,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1905 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1905,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1926 pl 0c0ea830 do 0010:014 param 0 (from 004ea670)",
+            "frame": 1926,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 1968 pl 0c0ea830 do 0010:091 param 0 (from 02d7cbc8)",
+            "frame": 1968,
+            "action": "0010:091"
+          }
+        ],
+        "is": [
+          {
+            "line": "[moves] 1277 pl 0c0ea830 is 0001:000 (49462.685 s)",
+            "frame": 1277,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1415 pl 0c0ea830 is 0002:002 (49464.985 s)",
+            "frame": 1415,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1605 pl 0c0ea830 is 0004:001 (49468.521 s)",
+            "frame": 1605,
+            "action": "0004:001"
+          },
+          {
+            "line": "[moves] 1654 pl 0c0ea830 is 0001:000 (49469.759 s)",
+            "frame": 1654,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1655 pl 0c0ea830 is 0002:002 (49469.776 s)",
+            "frame": 1655,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1675 pl 0c0ea830 is 0002:003 (49470.109 s)",
+            "frame": 1675,
+            "action": "0002:003"
+          },
+          {
+            "line": "[moves] 1706 pl 0c0ea830 is 0001:000 (49470.626 s)",
+            "frame": 1706,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1834 pl 0c0ea830 is 0001:001 (49472.759 s)",
+            "frame": 1834,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1906 pl 0c0ea830 is 0001:000 (49473.959 s)",
+            "frame": 1906,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1927 pl 0c0ea830 is 0010:014 (49474.309 s)",
+            "frame": 1927,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 1969 pl 0c0ea830 is 0010:091 (49475.009 s)",
+            "frame": 1969,
+            "action": "0010:091"
+          },
+          {
+            "line": "[moves] 1981 pl 0c0ea830 is 0010:098 (49475.209 s)",
+            "frame": 1981,
+            "action": "0010:098"
+          }
+        ]
+      },
+      "assessment": {
+        "label": "r043b-hud-ex-a1",
+        "kind": "hud-ex",
+        "retry_attempt_number": 1,
+        "process_ok": true,
+        "failure": null,
+        "checks": {
+          "process_and_cleanup": true,
+          "two_zr_ex_evades": true,
+          "R_RY_gauges_unchanged": true,
+          "first_ex_consumption": true,
+          "combo_unchanged": true,
+          "combo_timer_only": true,
+          "second_ex_consumption": true
+        },
+        "semantic_pass": true,
+        "first_12_action_transitions": {
+          "do": [
+            {
+              "line": "[moves] 1258 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1258,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1414 pl 0c0ea830 do 0002:002 param 1 (from 004ea670)",
+              "frame": 1414,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1604 pl 0c0ea830 do 0004:001 param 0 (from 004e8764)",
+              "frame": 1604,
+              "action": "0004:001"
+            },
+            {
+              "line": "[moves] 1633 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1633,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1654 pl 0c0ea830 do 0002:002 param 1 (from 004ea670)",
+              "frame": 1654,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1674 pl 0c0ea830 do 0002:003 param 0 (from 004e7920)",
+              "frame": 1674,
+              "action": "0002:003"
+            },
+            {
+              "line": "[moves] 1705 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 1705,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1807 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1807,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1833 pl 0c0ea830 do 0001:001 param 0 (from 004ea670)",
+              "frame": 1833,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1905 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 1905,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1926 pl 0c0ea830 do 0010:014 param 0 (from 004ea670)",
+              "frame": 1926,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 1968 pl 0c0ea830 do 0010:091 param 0 (from 02d7cbc8)",
+              "frame": 1968,
+              "action": "0010:091"
+            }
+          ],
+          "is": [
+            {
+              "line": "[moves] 1277 pl 0c0ea830 is 0001:000 (49462.685 s)",
+              "frame": 1277,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1415 pl 0c0ea830 is 0002:002 (49464.985 s)",
+              "frame": 1415,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1605 pl 0c0ea830 is 0004:001 (49468.521 s)",
+              "frame": 1605,
+              "action": "0004:001"
+            },
+            {
+              "line": "[moves] 1654 pl 0c0ea830 is 0001:000 (49469.759 s)",
+              "frame": 1654,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1655 pl 0c0ea830 is 0002:002 (49469.776 s)",
+              "frame": 1655,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1675 pl 0c0ea830 is 0002:003 (49470.109 s)",
+              "frame": 1675,
+              "action": "0002:003"
+            },
+            {
+              "line": "[moves] 1706 pl 0c0ea830 is 0001:000 (49470.626 s)",
+              "frame": 1706,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1834 pl 0c0ea830 is 0001:001 (49472.759 s)",
+              "frame": 1834,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1906 pl 0c0ea830 is 0001:000 (49473.959 s)",
+              "frame": 1906,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1927 pl 0c0ea830 is 0010:014 (49474.309 s)",
+              "frame": 1927,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 1969 pl 0c0ea830 is 0010:091 (49475.009 s)",
+              "frame": 1969,
+              "action": "0010:091"
+            },
+            {
+              "line": "[moves] 1981 pl 0c0ea830 is 0010:098 (49475.209 s)",
+              "frame": 1981,
+              "action": "0010:098"
+            }
+          ]
+        },
+        "reference_label": "r042-q404-hud-ex",
+        "reference_first_12": {
+          "do": [
+            {
+              "line": "[moves] 1293 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1293,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1441 pl 0c0ea830 do 0002:002 param 1 (from 004ea670)",
+              "frame": 1441,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1695 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1695,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1859 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1859,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1910 pl 0c0ea830 do 0001:001 param 0 (from 004ea670)",
+              "frame": 1910,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1982 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 1982,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2000 pl 0c0ea830 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2000,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2042 pl 0c0ea830 do 0010:091 param 0 (from 02d7cbc8)",
+              "frame": 2042,
+              "action": "0010:091"
+            },
+            {
+              "line": "[moves] 2054 pl 0c0ea830 do 0010:098 param 0 (from 02d7cbc8)",
+              "frame": 2054,
+              "action": "0010:098"
+            },
+            {
+              "line": "[moves] 2108 pl 0c0ea830 do 0010:083 param 0 (from 02d7cbc8)",
+              "frame": 2108,
+              "action": "0010:083"
+            },
+            {
+              "line": "[moves] 2238 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 2238,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2260 pl 0c0ea830 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2260,
+              "action": "0010:014"
+            }
+          ],
+          "is": [
+            {
+              "line": "[moves] 1312 pl 0c0ea830 is 0001:000 (10816.990 s)",
+              "frame": 1312,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1442 pl 0c0ea830 is 0002:002 (10819.157 s)",
+              "frame": 1442,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1716 pl 0c0ea830 is 0001:000 (10823.724 s)",
+              "frame": 1716,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1911 pl 0c0ea830 is 0001:001 (10826.974 s)",
+              "frame": 1911,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1983 pl 0c0ea830 is 0001:000 (10828.174 s)",
+              "frame": 1983,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2001 pl 0c0ea830 is 0010:014 (10828.474 s)",
+              "frame": 2001,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2043 pl 0c0ea830 is 0010:091 (10829.174 s)",
+              "frame": 2043,
+              "action": "0010:091"
+            },
+            {
+              "line": "[moves] 2055 pl 0c0ea830 is 0010:098 (10829.374 s)",
+              "frame": 2055,
+              "action": "0010:098"
+            },
+            {
+              "line": "[moves] 2109 pl 0c0ea830 is 0010:083 (10830.274 s)",
+              "frame": 2109,
+              "action": "0010:083"
+            },
+            {
+              "line": "[moves] 2239 pl 0c0ea830 is 0001:000 (10832.440 s)",
+              "frame": 2239,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2261 pl 0c0ea830 is 0010:014 (10832.807 s)",
+              "frame": 2261,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2303 pl 0c0ea830 is 0010:091 (10833.507 s)",
+              "frame": 2303,
+              "action": "0010:091"
+            }
+          ]
+        },
+        "same_start_as_passing_reference": {
+          "do": false,
+          "is": false
+        },
+        "detail": {
+          "gauge_measurements": {
+            "t00_round1": {
+              "top_ex_bars": 1.06,
+              "bottom_combo_bars": 1.5
+            },
+            "t01_round2": {
+              "top_ex_bars": 2.79,
+              "bottom_combo_bars": 2.5
+            },
+            "t02_gauges_filled": {
+              "top_ex_bars": 4.81,
+              "bottom_combo_bars": 3.5
+            },
+            "t03_after_R_alone": {
+              "top_ex_bars": 4.81,
+              "bottom_combo_bars": 3.5
+            },
+            "t04_after_R_Y": {
+              "top_ex_bars": 4.81,
+              "bottom_combo_bars": 3.5
+            },
+            "t05_zr_ex_evade": {
+              "top_ex_bars": 3.96,
+              "bottom_combo_bars": 3.5
+            },
+            "t06_after_ex": {
+              "top_ex_bars": 3.99,
+              "bottom_combo_bars": 3.5
+            },
+            "t07_after_timer": {
+              "top_ex_bars": 3.99,
+              "bottom_combo_bars": 0.0
+            },
+            "t08_second_ex": {
+              "top_ex_bars": 3.14,
+              "bottom_combo_bars": 0.0
+            },
+            "t09_end": {
+              "top_ex_bars": 3.11,
+              "bottom_combo_bars": 0.0
+            }
+          },
+          "ZR_frames": [
+            3722,
+            4602
+          ]
+        },
+        "report_sha256": "be83a6c4b157c2a553e237c28540f7500a36e43a51a6243f254407971fed1545",
+        "payload_unchanged": true
+      }
+    },
+    "r043b-msctrl-q404-a1": {
+      "kind": "msctrl-q404",
+      "attempt_number": 1,
+      "retry_attempt_number": 1,
+      "outcome": "PASS",
+      "reason": null,
+      "exit_code": 0,
+      "fatal": false,
+      "game_closed": true,
+      "source_save_unchanged": true,
+      "data_unchanged": true,
+      "cache_deleted": true,
+      "dev_log_lines": 0,
+      "report_path": "runs/r043b-msctrl-q404-a1/report.json",
+      "report_sha256": "7ba7245f4041c4164316fcba74208eeb5f0183bd42252bad8bae303df910bb07",
+      "first_12_action_transitions": {
+        "do": [
+          {
+            "line": "[moves] 1262 pl 0c132a60 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1262,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1454 pl 0c132a60 do 0001:001 param 0 (from 004ea670)",
+            "frame": 1454,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1504 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1504,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1637 pl 0c132a60 do 0002:000 param 0 (from 004ea670)",
+            "frame": 1637,
+            "action": "0002:000"
+          },
+          {
+            "line": "[moves] 1697 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1697,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1720 pl 0c132a60 do 0001:006 param 0 (from 004ea670)",
+            "frame": 1720,
+            "action": "0001:006"
+          },
+          {
+            "line": "[moves] 1761 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1761,
+            "action": "0001:000"
+          }
+        ],
+        "is": [
+          {
+            "line": "[moves] 1280 pl 0c132a60 is 0001:000 (49580.095 s)",
+            "frame": 1280,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1455 pl 0c132a60 is 0001:001 (49583.011 s)",
+            "frame": 1455,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1505 pl 0c132a60 is 0001:000 (49583.845 s)",
+            "frame": 1505,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1638 pl 0c132a60 is 0002:000 (49586.061 s)",
+            "frame": 1638,
+            "action": "0002:000"
+          },
+          {
+            "line": "[moves] 1698 pl 0c132a60 is 0001:000 (49587.317 s)",
+            "frame": 1698,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1721 pl 0c132a60 is 0001:006 (49587.700 s)",
+            "frame": 1721,
+            "action": "0001:006"
+          },
+          {
+            "line": "[moves] 1762 pl 0c132a60 is 0001:000 (49588.772 s)",
+            "frame": 1762,
+            "action": "0001:000"
+          }
+        ]
+      },
+      "assessment": {
+        "label": "r043b-msctrl-q404-a1",
+        "kind": "msctrl-q404",
+        "retry_attempt_number": 1,
+        "process_ok": true,
+        "failure": null,
+        "checks": {
+          "process_and_cleanup": true,
+          "control_equipment": true
+        },
+        "semantic_pass": true,
+        "first_12_action_transitions": {
+          "do": [
+            {
+              "line": "[moves] 1262 pl 0c132a60 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1262,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1454 pl 0c132a60 do 0001:001 param 0 (from 004ea670)",
+              "frame": 1454,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1504 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 1504,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1637 pl 0c132a60 do 0002:000 param 0 (from 004ea670)",
+              "frame": 1637,
+              "action": "0002:000"
+            },
+            {
+              "line": "[moves] 1697 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 1697,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1720 pl 0c132a60 do 0001:006 param 0 (from 004ea670)",
+              "frame": 1720,
+              "action": "0001:006"
+            },
+            {
+              "line": "[moves] 1761 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 1761,
+              "action": "0001:000"
+            }
+          ],
+          "is": [
+            {
+              "line": "[moves] 1280 pl 0c132a60 is 0001:000 (49580.095 s)",
+              "frame": 1280,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1455 pl 0c132a60 is 0001:001 (49583.011 s)",
+              "frame": 1455,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1505 pl 0c132a60 is 0001:000 (49583.845 s)",
+              "frame": 1505,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1638 pl 0c132a60 is 0002:000 (49586.061 s)",
+              "frame": 1638,
+              "action": "0002:000"
+            },
+            {
+              "line": "[moves] 1698 pl 0c132a60 is 0001:000 (49587.317 s)",
+              "frame": 1698,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1721 pl 0c132a60 is 0001:006 (49587.700 s)",
+              "frame": 1721,
+              "action": "0001:006"
+            },
+            {
+              "line": "[moves] 1762 pl 0c132a60 is 0001:000 (49588.772 s)",
+              "frame": 1762,
+              "action": "0001:000"
+            }
+          ]
+        },
+        "reference_label": "r042-msctrl-q404",
+        "reference_first_12": {
+          "do": [
+            {
+              "line": "[moves] 1288 pl 0c164b10 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1288,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1493 pl 0c164b10 do 0001:001 param 0 (from 004ea670)",
+              "frame": 1493,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1543 pl 0c164b10 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 1543,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1674 pl 0c164b10 do 0002:000 param 0 (from 004ea670)",
+              "frame": 1674,
+              "action": "0002:000"
+            },
+            {
+              "line": "[moves] 1734 pl 0c164b10 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 1734,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1770 pl 0c164b10 do 0001:006 param 0 (from 004ea670)",
+              "frame": 1770,
+              "action": "0001:006"
+            },
+            {
+              "line": "[moves] 1832 pl 0c164b10 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 1832,
+              "action": "0001:000"
+            }
+          ],
+          "is": [
+            {
+              "line": "[moves] 1307 pl 0c164b10 is 0001:000 (11253.803 s)",
+              "frame": 1307,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1494 pl 0c164b10 is 0001:001 (11256.920 s)",
+              "frame": 1494,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1544 pl 0c164b10 is 0001:000 (11257.753 s)",
+              "frame": 1544,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1675 pl 0c164b10 is 0002:000 (11259.937 s)",
+              "frame": 1675,
+              "action": "0002:000"
+            },
+            {
+              "line": "[moves] 1735 pl 0c164b10 is 0001:000 (11260.937 s)",
+              "frame": 1735,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1771 pl 0c164b10 is 0001:006 (11261.537 s)",
+              "frame": 1771,
+              "action": "0001:006"
+            },
+            {
+              "line": "[moves] 1833 pl 0c164b10 is 0001:000 (11262.570 s)",
+              "frame": 1833,
+              "action": "0001:000"
+            }
+          ]
+        },
+        "same_start_as_passing_reference": {
+          "do": true,
+          "is": true
+        },
+        "detail": {
+          "equipment": {
+            "type": 12,
+            "id": 4,
+            "level_minus_1": 5
+          }
+        },
+        "report_sha256": "7ba7245f4041c4164316fcba74208eeb5f0183bd42252bad8bae303df910bb07",
+        "payload_unchanged": true
+      }
+    },
+    "r043b-swing-arcs-a1": {
+      "kind": "swing-arcs",
+      "attempt_number": 1,
+      "retry_attempt_number": 1,
+      "outcome": "PASS",
+      "reason": null,
+      "exit_code": 0,
+      "fatal": false,
+      "game_closed": true,
+      "source_save_unchanged": true,
+      "data_unchanged": true,
+      "cache_deleted": true,
+      "dev_log_lines": 0,
+      "report_path": "runs/r043b-swing-arcs-a1/report.json",
+      "report_sha256": "7c98c9ef8d1cc08d844481bd9e429fc1f1519bbf0d75f2b315ae0eb29d3ffca9",
+      "first_12_action_transitions": {
+        "do": [
+          {
+            "line": "[moves] 1245 pl 0c132a60 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1245,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1384 pl 0c132a60 do 0002:002 param 1 (from 004ea670)",
+            "frame": 1384,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1638 pl 0c132a60 do 0001:000 param 12 (from 004b6ee8)",
+            "frame": 1638,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1751 pl 0c132a60 do 0001:001 param 0 (from 004ea670)",
+            "frame": 1751,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1823 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 1823,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1951 pl 0c132a60 do 0010:014 param 0 (from 004ea670)",
+            "frame": 1951,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 2045 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 2045,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 2125 pl 0c132a60 do 0010:014 param 0 (from 004ea670)",
+            "frame": 2125,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 2219 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 2219,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 2301 pl 0c132a60 do 0010:014 param 0 (from 004ea670)",
+            "frame": 2301,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 2394 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+            "frame": 2394,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 2460 pl 0c132a60 do 0010:014 param 0 (from 004ea670)",
+            "frame": 2460,
+            "action": "0010:014"
+          }
+        ],
+        "is": [
+          {
+            "line": "[moves] 1264 pl 0c132a60 is 0001:000 (49676.540 s)",
+            "frame": 1264,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1385 pl 0c132a60 is 0002:002 (49679.301 s)",
+            "frame": 1385,
+            "action": "0002:002"
+          },
+          {
+            "line": "[moves] 1659 pl 0c132a60 is 0001:000 (49683.867 s)",
+            "frame": 1659,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1752 pl 0c132a60 is 0001:001 (49685.417 s)",
+            "frame": 1752,
+            "action": "0001:001"
+          },
+          {
+            "line": "[moves] 1824 pl 0c132a60 is 0001:000 (49686.617 s)",
+            "frame": 1824,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 1952 pl 0c132a60 is 0010:014 (49689.569 s)",
+            "frame": 1952,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 2046 pl 0c132a60 is 0001:000 (49691.136 s)",
+            "frame": 2046,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 2126 pl 0c132a60 is 0010:014 (49692.469 s)",
+            "frame": 2126,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 2220 pl 0c132a60 is 0001:000 (49694.036 s)",
+            "frame": 2220,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 2302 pl 0c132a60 is 0010:014 (49695.403 s)",
+            "frame": 2302,
+            "action": "0010:014"
+          },
+          {
+            "line": "[moves] 2395 pl 0c132a60 is 0001:000 (49696.995 s)",
+            "frame": 2395,
+            "action": "0001:000"
+          },
+          {
+            "line": "[moves] 2461 pl 0c132a60 is 0010:014 (49698.417 s)",
+            "frame": 2461,
+            "action": "0010:014"
+          }
+        ]
+      },
+      "assessment": {
+        "label": "r043b-swing-arcs-a1",
+        "kind": "swing-arcs",
+        "retry_attempt_number": 1,
+        "process_ok": true,
+        "failure": null,
+        "checks": {
+          "process_and_cleanup": true,
+          "no_dummy": true,
+          "motion_fx_posted": true,
+          "swing_pel": true
+        },
+        "semantic_pass": true,
+        "first_12_action_transitions": {
+          "do": [
+            {
+              "line": "[moves] 1245 pl 0c132a60 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1245,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1384 pl 0c132a60 do 0002:002 param 1 (from 004ea670)",
+              "frame": 1384,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1638 pl 0c132a60 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1638,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1751 pl 0c132a60 do 0001:001 param 0 (from 004ea670)",
+              "frame": 1751,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1823 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 1823,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1951 pl 0c132a60 do 0010:014 param 0 (from 004ea670)",
+              "frame": 1951,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2045 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 2045,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2125 pl 0c132a60 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2125,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2219 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 2219,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2301 pl 0c132a60 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2301,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2394 pl 0c132a60 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 2394,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2460 pl 0c132a60 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2460,
+              "action": "0010:014"
+            }
+          ],
+          "is": [
+            {
+              "line": "[moves] 1264 pl 0c132a60 is 0001:000 (49676.540 s)",
+              "frame": 1264,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1385 pl 0c132a60 is 0002:002 (49679.301 s)",
+              "frame": 1385,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1659 pl 0c132a60 is 0001:000 (49683.867 s)",
+              "frame": 1659,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1752 pl 0c132a60 is 0001:001 (49685.417 s)",
+              "frame": 1752,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1824 pl 0c132a60 is 0001:000 (49686.617 s)",
+              "frame": 1824,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1952 pl 0c132a60 is 0010:014 (49689.569 s)",
+              "frame": 1952,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2046 pl 0c132a60 is 0001:000 (49691.136 s)",
+              "frame": 2046,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2126 pl 0c132a60 is 0010:014 (49692.469 s)",
+              "frame": 2126,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2220 pl 0c132a60 is 0001:000 (49694.036 s)",
+              "frame": 2220,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2302 pl 0c132a60 is 0010:014 (49695.403 s)",
+              "frame": 2302,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2395 pl 0c132a60 is 0001:000 (49696.995 s)",
+              "frame": 2395,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2461 pl 0c132a60 is 0010:014 (49698.417 s)",
+              "frame": 2461,
+              "action": "0010:014"
+            }
+          ]
+        },
+        "reference_label": "ar17",
+        "reference_first_12": {
+          "do": [
+            {
+              "line": "[moves] 1292 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1292,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1440 pl 0c0ea830 do 0002:002 param 1 (from 004ea670)",
+              "frame": 1440,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1694 pl 0c0ea830 do 0001:000 param 12 (from 004b6ee8)",
+              "frame": 1694,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1838 pl 0c0ea830 do 0001:001 param 0 (from 004ea670)",
+              "frame": 1838,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1910 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 1910,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2065 pl 0c0ea830 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2065,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2159 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 2159,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2241 pl 0c0ea830 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2241,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2335 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 2335,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2414 pl 0c0ea830 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2414,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2508 pl 0c0ea830 do 0001:000 param 0 (from 004b6eb8)",
+              "frame": 2508,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2589 pl 0c0ea830 do 0010:014 param 0 (from 004ea670)",
+              "frame": 2589,
+              "action": "0010:014"
+            }
+          ],
+          "is": [
+            {
+              "line": "[moves] 1311 pl 0c0ea830 is 0001:000 (37857.215 s)",
+              "frame": 1311,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1441 pl 0c0ea830 is 0002:002 (37859.381 s)",
+              "frame": 1441,
+              "action": "0002:002"
+            },
+            {
+              "line": "[moves] 1715 pl 0c0ea830 is 0001:000 (37863.948 s)",
+              "frame": 1715,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 1839 pl 0c0ea830 is 0001:001 (37866.015 s)",
+              "frame": 1839,
+              "action": "0001:001"
+            },
+            {
+              "line": "[moves] 1911 pl 0c0ea830 is 0001:000 (37867.215 s)",
+              "frame": 1911,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2066 pl 0c0ea830 is 0010:014 (37869.798 s)",
+              "frame": 2066,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2160 pl 0c0ea830 is 0001:000 (37871.365 s)",
+              "frame": 2160,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2242 pl 0c0ea830 is 0010:014 (37872.732 s)",
+              "frame": 2242,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2336 pl 0c0ea830 is 0001:000 (37874.298 s)",
+              "frame": 2336,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2415 pl 0c0ea830 is 0010:014 (37875.615 s)",
+              "frame": 2415,
+              "action": "0010:014"
+            },
+            {
+              "line": "[moves] 2509 pl 0c0ea830 is 0001:000 (37877.182 s)",
+              "frame": 2509,
+              "action": "0001:000"
+            },
+            {
+              "line": "[moves] 2590 pl 0c0ea830 is 0010:014 (37878.532 s)",
+              "frame": 2590,
+              "action": "0010:014"
+            }
+          ]
+        },
+        "same_start_as_passing_reference": {
+          "do": true,
+          "is": true
+        },
+        "detail": {
+          "fx_counters": {
+            "arc_start": {
+              "cb32_ticks": 655,
+              "cb22_handled": 0,
+              "motion_fx_posted": 0,
+              "code_fx_posted": 0,
+              "persistent_aura_started": 0,
+              "deferred_kills_queued": 0,
+              "deferred_kills_completed": 0,
+              "proxy_cap_drops": 0,
+              "pel_null_drops": 0,
+              "motion_snd_posted": 3,
+              "model_bank_skipped": 3,
+              "cond_snd_skipped": 0,
+              "code_snd_posted": 0,
+              "hit_snd_0": 0,
+              "hit_snd_1": 0,
+              "hit_snd_2": 0,
+              "hitstop_replays_blocked": 0,
+              "snd_res_null_drops": 0,
+              "last_pel_id": 0,
+              "last_snd_req": 515,
+              "fx_logged": 0,
+              "snd_logged": 0,
+              "fx_tracked": 0,
+              "fx_track_moves": 0
+            },
+            "arc_end": {
+              "cb32_ticks": 2120,
+              "cb22_handled": 0,
+              "motion_fx_posted": 8,
+              "code_fx_posted": 0,
+              "persistent_aura_started": 0,
+              "deferred_kills_queued": 0,
+              "deferred_kills_completed": 0,
+              "proxy_cap_drops": 0,
+              "pel_null_drops": 0,
+              "motion_snd_posted": 28,
+              "model_bank_skipped": 11,
+              "cond_snd_skipped": 0,
+              "code_snd_posted": 0,
+              "hit_snd_0": 0,
+              "hit_snd_1": 0,
+              "hit_snd_2": 0,
+              "hitstop_replays_blocked": 0,
+              "snd_res_null_drops": 0,
+              "last_pel_id": 3020,
+              "last_snd_req": 515,
+              "fx_logged": 0,
+              "snd_logged": 0,
+              "fx_tracked": 0,
+              "fx_track_moves": 0
+            }
+          },
+          "visual_review_required": true
+        },
+        "report_sha256": "7c98c9ef8d1cc08d844481bd9e429fc1f1519bbf0d75f2b315ae0eb29d3ffca9",
+        "payload_unchanged": true
+      }
+    }
+  },
+  "retry_outcomes": {
+    "kenbu-elz": {
+      "passed_on_attempt": 3,
+      "passed_on_retry_attempt": 2,
+      "passed_label": "r043b-kenbu-elz-a2",
+      "summary": "Kenbu passed on attempt3 overall (second authorized retry); attempt1 r043-q404-kenbu-elz failed with no124 hit and a divergent opening, and attempt2 r043b-kenbu-elz-a1 failed with no124 hit and an early014->028 chain. Passing attempt3 matches the first12 actions of r042 and contains the124 hit."
+    },
+    "hud-ex": {
+      "passed_on_attempt": 2,
+      "passed_on_retry_attempt": 1,
+      "passed_label": "r043b-hud-ex-a1",
+      "summary": "HUD/EX passed on attempt2 overall (first retry); attempt1 r043-q404-hud-ex failed its early second-evade capture threshold (3.43->2.83 bars, then2.54 at the final shot). Passing retry shows4.81->3.96 and3.99->3.14 early EX drops, unchanged Combo during evades, and Combo-only timer expiry."
+    }
+  },
+  "all_required_live_checks_passed": true,
+  "live_attempt_count": 10,
+  "failed_live_attempt_count": 3
 }

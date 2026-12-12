@@ -1,4 +1,4 @@
-# Compatibility — Magnet Spike + Tonfa v0.2.0-beta.1
+# Compatibility — Magnet Spike + Tonfa v0.4.3
 
 - **Game:** Monster Hunter Generations Ultimate **1.4.0** (title `0100770008DD8000`,
   executable build ID `FB08F1D20FD1204FE7070672777F869B`), English primary text (runtime
@@ -8,16 +8,15 @@
   is required.
 - **Unsupported targets:** Switch emulators, Switch hardware, other game versions, operating
   systems other than Windows x64, and MHGURecomp versions other than 0.18.0 are outside the
-  tested target.
+  tested target. (A player running MHGURecomp 0.18.3 reported the Magnet Spike T-pose bug that
+  v0.4.1 fixed; the fix was verified on 0.18.0 only.)
 - **Mod conflicts:** Enable only one `Magnet-Spike` package. Any other mod providing
   `exefs/subsdk1`, another custom weapon type, or overlapping IPS offsets will conflict. No
   combination with third-party mods is certified.
 
 ## Save compatibility & safe uninstall
 
-- **Updating from Magnet Spike v0.1.0-beta.7.5 (or earlier betas):** Saves load unchanged.
-  All 136 Magnet Spike weapon families (equipment type 12, IDs 1–136) keep their exact IDs,
-  stats, sharpness, recipes, and models.
+- **Updating from v0.4.2 or earlier:** Replace the `Magnet-Spike` folder in `mods/`. No weapon needs recrafting. All204 Tonfa base rows,1552 level rows,124 enabled/80 disabled IDs,58 create/842 upgrade recipes and136 Magnet Spike families are unchanged from v0.4.2. 193/194 RomFS files match; only the Tonfa effects ARC changes (19 materials and the PEL). The release IPS has11 accepted relocated words at existing sites, without new sites or record-length changes.
 - **Old Tonfa prototype test-kit saves:** The prototype *Faial Vishna* item `(12, 137)`
   continues to work; it is never handed out to new saves and is not automatically converted.
 - **Disabled Tonfa families (80 of 204):** Families requiring Frontier's second animation

@@ -74,7 +74,8 @@ def build_efl(gu_read):
     n, n2 = struct.unpack_from('<HH', d, 0x10)
     tail = struct.unpack_from('<%dI' % n2, d, 0x30 + 16 * n)
     (te, el), (tu, u), (tm, em), (tv, mv) = mhffx2gu._template(gu_read, t)
-    assert tu == 5 and tm == 17, 'template entry is not a one-shot Model'
+    _, _, (tm_oneshot, em_oneshot), _ = mhffx2gu._template(gu_read, tt)
+    assert tu == 5 and tm == 17 and tm_oneshot == 17, 'template entry is not a one-shot Model'
     el = mhffx2gu.group_element((te, el), 1)[1]                 # group bit 0 = its one record's mask (build)
     u = bytearray(u[:mhffx2gu.MODEL_SIZE])
     u[3] = mhffx2gu.ALPHA_BLEND                                 # MHF's default blend (alpha)
@@ -90,7 +91,9 @@ def build_efl(gu_read):
     struct.pack_into('<6f', u, 0xd0, *([0.0] * 6))                   # rotation
     struct.pack_into('<6f', u, 0xe8, *([0.0] * 6))                   # angular speed
     struct.pack_into('<HHHHI', u, 0x130, 0, 0, 0, 0, 0)              # no curves, value block, UV layers, animation
-    em = bytearray(em)
+    # Use TEMPLATE's one-shot EM17 emitter (em001_00_500[0]: +0x0c == 0) instead of
+    # MODEL_TEMPLATE's looping emitter (cm123_041[0]: +0x0c == 1 -> generator loop bit 28).
+    em = bytearray(em_oneshot)
     struct.pack_into('<III', em, 0, 0, LIFE, 0)                      # fade-in 0, hold 32, fade-out 0
     tails = [d[x + 0x30:x + 0x30 + 0x70] for x in tail]
     return mhffx2gu.write_efl(head, [[(te, el), (tu, bytes(u)), (tm, bytes(em)), (tv, mv)]], tails)

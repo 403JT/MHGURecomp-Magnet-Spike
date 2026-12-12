@@ -179,6 +179,30 @@ test common ids 4 / 24 / 38 (1/6) and 49 / 50 (1/13, 1/14); with R held 49 / 50 
   which matches MHF's roll there. Standing under one bar: MHF does nothing (input 10 fails its gauge, C), the port
   lets GU's roll out. Both kept as they are by the maintainer's decision (2026-11-11): deliberate deviations.
 
+## Exit windows (beta.7, user decisions 2026-11-27)
+When a move can be left, measured in game against MHGU's 11 melee weapons (Guild, no Arts; seconds after a move's
+last hit, median): their rolls open at 0.50, the next attack at 0.43, and none of them can walk (or sheathe) out of a
+ground attack at all: walking starts when the animation ends, 1.65 after the hit. The Magnet Spike (beta.6) was at
+0.63 / 0.77 / 2.30; beta.5 had removed MHF's walk cancel (which opens with the roll) from its attacks.
+
+Rules (msbuild.py `exit_rule`, applied by module/cancel_windows.c on the action clock, 60-Hz frames after the last
+hit, including hitstop):
+- **Walk**: every move with damage and the aerial landing 60 can be walked out of from 98 frames after its last hit,
+  never before MHF's own walk window (mode 2). The walk is the last command of its table, so an attack or roll pressed
+  with the stick tilted wins. Moves without damage (msbuild `STICK_KEEPS`) walk at MHF's timing; the Triple Strike
+  charge 34 never walks.
+- **Roll, magnetic evasions, retreat slash, attract / repel**: from 29 frames after the last hit or MHF's window,
+  whichever comes first (mode 1).
+- **Follow-up attacks** (X / A / X+A, transform, magnetic attacks): likewise from 27 frames.
+- **Combo ends** (4 10 26 28 29 35 36 60 74 105 157) keep MHF's roll and follow-up timing; the 0.3-0.5 s of added
+  combo-end recovery of beta.6 and before (ms_recovery.h) is removed.
+- Unchanged: guards, charge releases, airborne actions (59 73 94 97 98).
+- Hits the module spawns count as the last hit: the Magnetic Shock 5 x 3 (159 / 160 to f28; 161 / 162 to 20 frames
+  into step 1). Not the magnetised Finishing Slash special (152 154 155, step 1 f38, beta.7.5): exits stay timed from
+  their own hit (step 1 f28); none opens before the special (MHF's windows start at f44).
+- Only gated (dynamic) tables may offer an early or late exit: their native window is open from the start and the gate
+  decides. A walk in a native table would cut the move at once; test_stick_cancel.py and test_exit_windows.py check it.
+
 ## Gauge and Magnetise (C)
 - Gauge MS+0x7a 0..10000 (5 bars of 2000). Regen +200 every 30 ticks (+300 with the MS skill at level 4 and
   MS+0x86 > 0). On hit + (600 * MV / 100) * skill % / 100 (skills 0x12e 120, 0x12f 110, 0x130 80). The costed
@@ -186,7 +210,8 @@ test common ids 4 / 24 / 38 (1/6) and 49 / 50 (1/13, 1/14); with R held 49 / 50 
 - Magnetise per mode (MS+0x88 state, MS+0x8a value): charge + MV * 80 / 100 per hit in this mode while state 0, cap
   1000; 163 / 164 (condition 13) -> state 1 for 2400 ticks, then lockout 3000 ticks, then state 0 with no charge.
   While on, attacks and specials spawned in that mode deal MV x 1.1 (prm61). Finishing Slash (152 / 154 / 155, motion
-  1035) adds special #10 after f38 when magnetised.
+  1035) adds special #10 after f38 when magnetised: f38 of 1035 only (0x103341fc picks the code by the current motion;
+  0x10334b11). Port: step 1 (up to beta.7 it came at f38 of the wind-up, step 0).
 - Magnetic Shock 5 x 3 (C): the per-motion extras call 0x1004d3e0(0) at f8 of 1031 / 1032 (159 / 160) and at the
   start of 1082 in 161 / 162; it restarts task kind 0x0f (0x1004d810, one step per tick): special #12 (MV 5, KO 5)
   spawned (0x101e8120(owner, 0, 12, pos, 0)) at ticks 3 / 5 / 7 / 10 on spots (x, z) = (-120, 170), (-90, 250),
@@ -437,6 +462,50 @@ scaled), MHF's fc6:11 + fc5:15 x 3 as the cue (msfxposts CHARGED; GS's charge fl
   not traced; GU's status pipeline 0x97ddc -> reaction kind rec+0x3ae -> 0x76afc(m, 10, n), kind for trap /
   paralysis unknown: one logged test to settle).
 
+## The HUD (beta 6, 2026-11-26)
+**MHF** (mhfo-hd.dll ZZ, image base 0x10000000; C unless marked):
+- Class 13 draws four things: the gauge (0x103399c0, after the sharpness gauge), the pin struggle (0x101bdba0), the
+  FINISH prompt (0x101be1e0) and the aim reticle (0x10339700). Nothing 2D on monsters.
+- Art: `dat/mhf_90c.bin.xbox` entry 4 (texture 0x0b14); sprites and 2D animations in entry 20 (chunk 0 / chunk 2,
+  formats in `tools/mhfhud.py`; draw 0x1096bca0, animations 0x113f0650 / 0x113f0c10 / 0x113f0ca0). Every corner is
+  rounded half up in screen space (0x113ecf38). Timers count 30 per second.
+- Gauge at (200, 40): animation 0x40 at gauge / 10000 (frame 0xb1[0], fill 0xb1[6] 0..118 px, four dividers); the
+  horseshoe 0xb1[1] blue when repel is possible, else 0xb1[2] red when attract is (marker and distance only, plus the
+  target test 0x10331c10); bars spent (MS+0x7e = 30) animation 0x41; each full bar animation 0x45 at (x + 27 + 24 i,
+  55), then 0x42 for 20 ticks after it filled (MS+0x7f[i]), else an additive glare over ticks 1..15 of every 46.
+- Icons (Cutting, Impact) at (x + 27 / 63, 78), or beside the bar at (x + 157 / 193, 48) when [0x1ed8f760] > 0; white
+  for the current form while drawn, else 0xff808080. Charging: animation 0x47 / 0x46 frame 0 (< 50 %), 1 (< 100 %),
+  2..36 looping when ready; Magnetise active: 0x3f / 0x3e over 13 ticks; lockout: frame 37.
+- Pin struggle (actions 98 / 99): bar 0xb5 centred at (553, 354), the slider animation 0x43 (head blue) / 0x44 (red)
+  at x + (1 - hold left / cap) x 122, shaken for 10 ticks after a press; a dark 225 x 30 box at (528, 305) with the
+  buttons (dropping 4 px per press). MHF's head turns red at the success ratio, and a FINISH prompt then waits for a
+  press; the finisher starts the 25-tick burst (animation 0x48 at (650, 320), the box fading).
+
+**Port** (`tools/mshud.py`, `tools/mhfhud.py`, `tools/guilayout.py`, `module/ms_hud.c`; the maintainer's choices
+2026-11-26 marked M):
+- Class 5's HUD case builds the Charge Blade gauge widget (cUIOWeaponChargeAxe, vtable 0x1777e5c). Hook 0x56e1a8
+  (every HUD widget's layout load) gives a Magnet Spike hunter's widget `mhgu_de\ms_hud.gui`; hook 0x6463fc (its update
+  body; the base update ran in 0x6463e4) draws it. Charge Blade hunters load and update GU's own.
+- `ms_hud.gui` = GU's `hud14_chargeAx` with 23 static sprites appended to element 5's tree (animation 22), element 5
+  moved to the screen's origin, every texture entry pointed at `mhgu_de\ms_hud` (no language-folder dependency).
+  The animation record's u16 counts at +8 (drawable instances) and +10 (animated params) size the draw list its
+  tree's cGUIObjRoot allocates (0xa49b28: 8 + 16 A + 12 B bytes): leaving A at the original 1 overflowed it, and
+  the game froze fading out at quest end (2026-11-26, thread dump in free() under the GUI destructor).
+  GU's elements 0-2 and 4 are hidden; the root (element 3) still shows, hides and moves the HUD.
+- `ms_hud.tex`: MHF's cells rendered as MHF draws them, 2 texels per screen pixel (FINISH 1), 2048 x 1024 RGBA8
+  (BC3 damaged the pixel art), plus GU's X and A button glyphs. `gen/ms_hud.inc` = each frame's rectangle and offset.
+- GU engine calls (C; sprites are cGUIObjTexture, vtable 0x178fcc8): Visible 0xa47950, PosX 0xa4ab2c, PosY 0xa4ab58,
+  size vt+0x70, texture rect 0xa4fb58, corner colours 0xa4dd10 / 54 / 98 / dc; BlendState 1 = alpha, 5 = additive
+  (the engine's BSBlendAlpha / BSAddAlpha). Elements are another class (0x54533c): calling the element enable 0xa33e88
+  on a sprite walks the wrong child list and crashed the game (first in-game test).
+- Placing (M): GU's weapon-gauge place under the sharpness gauge, (104, 60) for MHF's (200, 40), icons beside it
+  (MHF's other arrangement). The struggle and FINISH are centred as MHF's.
+- Pin (M, deviation): GU's pin rules are unchanged, so the slider follows the mashing toward the finisher
+  (qte / 70) instead of MHF's time left, the head turns red from 75 %, the FINISH burst starts with the finisher, and
+  GU's X / A glyphs replace MHF's keys and its "Rstrctd" label.
+- Deviations: the horseshoe skips MHF's target test (as the aim); the aim keeps GU's Glaive cursor (beta 4), so MHF's
+  reticle is not shown.
+
 ## GU side used by the module (gu_systems research, C unless marked)
 | what | where |
 |---|---|
@@ -448,7 +517,7 @@ scaled), MHF's fc6:11 + fc5:15 x 3 as the cue (msfxposts CHARGED; GS's charge fl
 | monsters: manager *(MAIN 0x1851fe0), 0x5ceb4(mgr, i) i < 10; rec = *(m + 0x1428): pos +0x40.., yaw u16 +0x54, HP s32 +0x370; small m+0xb5f7; hit-pass filter m+0xb5f9, u8 m+0x7652 == 1, rec+0x1a0, !rec+0x444 | 0x16b15c |
 | camera *(*(MAIN 0x2126504) + 0x54): eye +0x40, look-at +0x60 | 0x27f678 |
 | effects: the class PEL (+0x3304, effect\pel\pl\w05_000) list 1 through 0x282548 (ms.h ms_post, phase3.md test 5 row 2; vt+0x39c returned 0 for class 5) | 0x282548 |
-| HUD per-class gauge switch 0x665ad8 (class 5 word 0x665b34 = GS's case; CB's phial gauge = 0x264, S); the port sends class 5 to CB's case (hook 0x646560, phase3.md "Status" HUD) | 0x665ad8 |
+| HUD per-class gauge switch 0x665ad8 (class 5 word 0x665b34 = GS's case; CB's phial gauge = 0x264, S); the port sends class 5 to CB's case and draws MHF's HUD there ("The HUD") | 0x665ad8 |
 
 ## Not yet ported (2026-11-11)
 Ported (phase3.md "Status"): the moveset, inputs, hits, gauge and Magnetise, guard, Triple Strike, i-frames, the pin

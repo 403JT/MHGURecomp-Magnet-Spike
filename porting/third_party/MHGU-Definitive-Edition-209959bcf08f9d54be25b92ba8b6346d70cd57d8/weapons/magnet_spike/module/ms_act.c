@@ -23,6 +23,14 @@
  * (guard counter success) and 208 (charge release) pick their action here; unknown numbers: GU's base handler. */
 #include "ms.h"
 #include "ms_data.inc"
+#ifdef MS_BALANCE
+/* beta.7: gauge and Magnetise gain per hit, percent (build_balance.py, policy action_meter_percent; stun is scaled
+ * there), so the meters build at about beta.6's rate although moves are left sooner */
+#include "ms_meter_data.inc"
+#define METER_PERCENT(hit) ((hit) < MS_METER_HIT_COUNT ? ms_meter_percent[hit] : 100u)
+#else
+#define METER_PERCENT(hit) 100u
+#endif
 
 /* GU's virtual pad bits (+0x13f4 held, +0x13f8 pressed), named by position on the maintainer's pad (Ryujinx maps by
  * position; Xbox letters). Tests 10 / 13 (every press and the action it started): 0x80 starts GU's rolls 1/6, 1/13,
@@ -65,7 +73,7 @@ typedef void (*ms_pre_t)(void *p);
 #define MARKER_RANGE 5000           /* S: the shot's reach (a projectile in MHF, its range not traced) */
 #define PIN_HOLD 60                 /* S: the pin's initial hold (MHF's comes from the monster, 0x101bc490) */
 #define PIN_HOLD_MAX 90             /* S */
-#define QTE_WIN 70                  /* prm41 70 %, of a 100-point bar (S) */
+#define QTE_WIN MS_QTE_WIN          /* prm41 70 %, of a 100-point bar (S) */
 
 static const uint8_t s_cost[] = {11, 12, 38, 39, 51, 53, 58, 61, 62, 66, 67, 68, 71, 72, 94, 97, 106, 107, 108, 116,
                                  117, 135, 136, 138, 146, 158};      /* MS list +0x24: one bar at the start */
@@ -143,9 +151,9 @@ static void trace(uint8_t *p)
         (int)(FIELD(float,p,0x504)*100),(int)(MS_MOT_SPEED(p)*100),(int)(FIELD(float,p,0x4f4)*100),
         FIELD(uint8_t,p,0x4b6),(int)(FIELD(float,p,0x1c)*100),!!MS_IS_LOCAL(p),
         FIELD(uint16_t,p,0x13f4),FIELD(int16_t,p,0x140c),FIELD(int16_t,p,0x1410));
-    if (s) logf("ms-freeze: owner action %u mode %u flags %x fired %x loops %u clock100 %d recovery100 %d step_ticks100 %d air %u attract %u pin %u",
+    if (s) logf("ms-freeze: owner action %u mode %u flags %x fired %x loops %u clock100 %d step_ticks100 %d air %u attract %u pin %u",
         s->action,s->mode,s->flags,s->fired,s->loops,(int)(s->action_clock*100),
-        (int)(s->recovery_end*100),(int)(s->step_t*100),s->air,s->att,s->pin_mon!=0);
+        (int)(s->step_t*100),s->air,s->att,s->pin_mon!=0);
 #endif
 }
 
@@ -392,10 +400,13 @@ static void marker_shot(uint8_t *p, struct ms_state *s)
 
 static void gauge_add(struct ms_state *s, int32_t n)
 {
-    int32_t old = s->gauge / BAR;
+    int32_t old = s->gauge / BAR, before = s->gauge;
     s->gauge += n;
     if (s->gauge < 0) s->gauge = 0;
     if (s->gauge > GAUGE_MAX) s->gauge = GAUGE_MAX;
+    if (n <= -BAR && before >= BAR) s->hud.spend = 1;      /* HUD: bars spent (MHF MS+0x7e, 0x1033bd00) */
+    for (int i = 0; i < 5; i++)                            /* HUD: a bar filled (MS+0x7f, 0x1033bd70) */
+        if (before < (i + 1) * BAR && s->gauge >= (i + 1) * BAR) s->hud.bar[i] = 1;
     static int s_n;
     if (s->gauge / BAR != old && s_n++ < 300) logf("msport: magnet gauge %d bars (%d)", s->gauge / BAR, s->gauge);
 }
@@ -453,6 +464,15 @@ static int input(struct ms_state *s, uint32_t inp, uint32_t held, uint32_t trig,
     case 24: return aim && (combo & 2);
     }
     return 0;                                           /* 0 / 1: GU's common evade / move commands; 12 / 18 never */
+}
+
+/* R1 + tri + circle (input 9) during the Double Slash / Swipe (11 / 135, 39 / 146) is the Magnetic Pin leap: it
+ * needs the current form's active Magnetise, which the leap spends as it starts (action_start). From neutral the same
+ * buttons stay the Magnetic Assault */
+static int pin_leap_blocked(const struct ms_state *s, uint32_t inp, uint32_t st, uint32_t no)
+{
+    unsigned form = no == 39 || no == 146;     /* Magnetic Swipe's follow-up is Impact, Double Slash's Cutting */
+    return inp == 9 && st == 0x10 && (no == 11 || form || no == 135) && s->mag[form] != 1;
 }
 
 static void arm(uint8_t *p, struct ms_state *s, uint32_t hit);
@@ -535,9 +555,11 @@ static void *post_at(uint8_t *p, uint32_t id, const float *t, const float *rot_d
                                                            an effect keeps only elements whose word meets (2 << kind)
                                                            | 1, so 0 drew nothing; em089_efx.c's posts give 3 */
     FIELD(uint32_t, req, 0x6c) = 3u;
-    FIELD(void *, req, 0x4) = p;                        /* test 6: handles but no blink. em089_efx.c's world posts set */
-    FIELD(uint8_t, req, 0xc) = FIELD(uint8_t, p, 0x2550 + 0xc);  /* the owner and its area: the area of the hunter's
-                                                           own request (+0x2550, the guard flash's, which shows) */
+    FIELD(void *, req, 0x4) = p;                        /* test 6: handles but no blink. em089_efx.c's world posts set
+                                                           the owner and its area: ms_post sets the area (req+0xc) to
+                                                           the hunter's current one. Copying the hunter's own request
+                                                           (+0x2550) byte, as this did, kept the area of its first post
+                                                           and drew nothing after a scene load (ms.h ms_post) */
     if (rot_deg) {                                      /* em089_efx.c post_full: req+0x14 bit 1, degrees at +0x30 */
         FIELD(uint32_t, req, 0x14) |= 2u;
         for (int i = 0; i < 3; i++) FIELD(float, req, 0x30 + 4 * i) = rot_deg[i];
@@ -594,15 +616,90 @@ static void fx_at(uint8_t *p, uint32_t k, uint32_t n, const float *t, const floa
 
 /* kill (0x32a400 mode 1 -> vt+0xa4 0x32a258: its effects' vt+0x40, state 2): mode 0 only ends the emission, and the
  * marker / shot particles live 631-848 s (test 16: spheres left behind, through area changes). Only our own live
- * proxies (fx_mine) */
+ * proxies (fx_mine).
+ *
+ * Two GU proxy/effect behaviors can otherwise orphan those 631-848 s particles:
+ * 1) Unattached world-position proxies ([proxy+0x140] == 0) receive a 300-frame (5 s) timeout (+0x1a8 = 300.0f,
+ *    +0x1ac age, 0x426a8 / 0x433fc) whose expiry calls PROXY_VT[+0x40] -> 0x329880 -> vt+0xa0 (mode 0 stop emission
+ *    only) and deletes the proxy without killing its child uEff. fx_follow resets +0x1ac = 0 while tracking a carrier.
+ * 2) uEff[+0x40] (0x43f70) only sets unit_state = 3 when unit_state (+0xc & 7) is 1 or 2; if MS_EFX_STOP(proxy, 1)
+ *    runs while a newly created child uEff is still in unit_state 0, the child is ignored and lives on. Defer the stop
+ *    in s_fx_kill until the child reaches unit_state >= 1 (the next update), then kill it cleanly. */
+#define MS_FXKILL_MAX 16
+static struct { void *h; uint16_t id; } s_fx_kill[MS_FXKILL_MAX];
+
+static int fx_child_pending(void *hp)
+{
+    uint32_t h = (uint32_t)(uintptr_t)hp;
+    if (FIELD(uint8_t, h, 0x158) != 0) return 0;
+    uint32_t kids = FIELD(uint32_t, h, 0x15c);
+    if (kids > 2) kids = 2;
+    for (uint32_t c = 0; c < kids; c++) {
+        uint32_t e = FIELD(uint32_t, h, 0x150 + 4 * c);
+        if (fxw_ok(e) && FIELD(uint32_t, e, 0) == MAIN(FXW_EFF_VT) && (FIELD(uint32_t, e, 0xc) & 7u) == 0)
+            return 1;
+    }
+    return 0;
+}
+
+static void fx_kill_defer(void *h, uint16_t id)
+{
+    for (int i = 0; i < MS_FXKILL_MAX; i++)
+        if (s_fx_kill[i].h == h) return;
+    for (int i = 0; i < MS_FXKILL_MAX; i++)
+        if (!s_fx_kill[i].h) { s_fx_kill[i].h = h; s_fx_kill[i].id = id; return; }
+    MS_EFX_STOP(h, 1);
+}
+
+static void fx_kill_tick(void)
+{
+    for (int i = 0; i < MS_FXKILL_MAX; i++) {
+        void *h = s_fx_kill[i].h;
+        if (!h) continue;
+        if (!fx_mine(h, s_fx_kill[i].id)) { s_fx_kill[i].h = 0; continue; }
+        FIELD(float, h, 0x1ac) = 0.0f;
+        if (!fx_child_pending(h)) {
+            MS_EFX_STOP(h, 1);
+            s_fx_kill[i].h = 0;
+        }
+    }
+}
+
 static void fx_stop(struct ms_carrier *c, const char *why)
 {
     static int s_n;
     if (c->h[0] && s_n++ < 12)
         logf("msport: mhf carrier PEL %u stopped (%s) after %d ticks, alive %d", c->id[0], why, (int)c->age,
              fx_mine(c->h[0], c->id[0]));
-    for (int j = 0; j < MS_FXH; j++) { if (c->h[j] && fx_mine(c->h[j], c->id[j])) MS_EFX_STOP(c->h[j], 1); c->h[j] = 0; }
+    for (int j = 0; j < MS_FXH; j++) {
+        if (c->h[j] && fx_mine(c->h[j], c->id[j])) {
+            if (fx_child_pending(c->h[j])) {
+                FIELD(float, c->h[j], 0x1ac) = 0.0f;
+                fx_kill_defer(c->h[j], c->id[j]);
+            } else {
+                MS_EFX_STOP(c->h[j], 1);
+            }
+        }
+        c->h[j] = 0;
+    }
 }
+
+#ifdef WP_MULTI
+static void mm_clear_all(const char *why);
+/* Ownership teardown is separate from the next kind's mechanics. Reclaimed
+ * departed objects are never dereferenced; live equipment swaps disarm only
+ * slots whose resource/shape identity still belongs to this MS sidecar. */
+void ms_release_kind(uint8_t *p,struct ms_state *s,int live)
+{
+    if (live) attacks_end(p,s);
+    fx_stop(&s->mk_c,"weapon kind released");
+    fx_stop(&s->shot_c,"weapon kind released");
+    if (live && s->mm_init) mm_clear_all("weapon kind released");
+    ms_monster_pin_end(p);
+    if (live && s->aim_view) {MS_AIM_BYTE(p)=0;ms_reticle(-1);}
+}
+void ms_shared_fx_drain(void) {fx_kill_tick();}
+#endif
 
 /* a carrier follows its point: posted once, then moved there every update (0x32a45c writes the position of the
  * proxy's effects +0x150 / +0x154, +0x40: GU's own beams move this way, em089_efx.c); re-posted only when its effect
@@ -616,8 +713,12 @@ static void fx_follow(uint8_t *p, uint32_t k, uint32_t n, const float *t, const 
 {
     c->age += tk;
     if (c->h[0] && fx_mine(c->h[0], c->id[0]) &&
-        sq(t[0] - c->at[0]) + sq(t[1] - c->at[1]) + sq(t[2] - c->at[2]) < repost * repost) {
-        for (int j = 0; j < MS_FXH; j++) if (c->h[j] && fx_mine(c->h[j], c->id[j])) MS_EFX_SET_POS(c->h[j], t, 0);
+        (c->age < 2.0f || sq(t[0] - c->at[0]) + sq(t[1] - c->at[1]) + sq(t[2] - c->at[2]) < repost * repost)) {
+        for (int j = 0; j < MS_FXH; j++)
+            if (c->h[j] && fx_mine(c->h[j], c->id[j])) {
+                FIELD(float, c->h[j], 0x1ac) = 0.0f;
+                MS_EFX_SET_POS(c->h[j], t, 0);
+            }
         return;
     }
     if (c->h[0]) fx_stop(c, fx_mine(c->h[0], c->id[0]) ? "moved: re-posted" : "ended by itself: re-posted");
@@ -1056,12 +1157,215 @@ static void keep_end(uint8_t *p, struct ms_state *s, const char *why, uint32_t n
              (int)s->keep_t, s->keep_no, (int)FIELD(float, p, 0x2b40));
 }
 
+/* ------------------------------------------------------------------------------------------------ monster magnetisation
+ * Frontier lets the Magnetic Pin catch a monster only once the hunter's hits have magnetised it, and each pin needs
+ * more (player guides; MHF's monster-side code 0x101bc* is not traced, so the numbers here are this port's own).
+ * Damage dealt by the local hunter builds up per large monster: the first pin needs MM_FIRST % of its maximum HP,
+ * each later one MM_STEP % more; a pin spends it. The damage is read as HP lost within MM_WINDOW ticks of one of
+ * our hits (GU applies it around the hit callback), never while that monster is pinned and only while the hunter is
+ * in its area (a faint can stop the hunter's updates with the window open; back at camp nothing counts). Other
+ * hunters' damage inside that short window counts too (multiplayer is untested). A ready monster shows Frontier's
+ * magnetic marker orb over its back; the orb lives for minutes, so every path that ends "ready" or drops an entry
+ * stops it. The table starts empty for each new hunter object (ms_reset clears mm_init). */
+#define MM_SLOTS 10
+#define MM_FIRST 18                     /* % of maximum HP for the first pin */
+#define MM_STEP 8                       /* % more for each later pin on the same monster */
+#define MM_WINDOW 4.0f                  /* MHF ticks (about 0.13 s) from a hit in which HP lost counts */
+#define MM_AURA_LIFT 90.0f              /* cm of the orb above the highest joint carrying a hurt volume (adding the
+                                         * volumes' radius put it above the screen; checked in game on Volvidon) */
+#define MM_AURA_MIN 100.0f              /* ... and at least this far above the origin plus that lift */
+#define MM_AURA_IDLE 30.0f              /* ticks inactive before the orb is put away ("active" drops for moments) */
+
+struct ms_mm {
+    uint8_t *mon, *rec;
+    uint16_t id, serial;
+    int32_t max, hp, built;
+    float window, idle;
+    uint8_t pins, ready;
+    struct ms_carrier car;                  /* the ready monster's orb */
+};
+static struct ms_mm s_mm[MM_SLOTS];
+
+static struct ms_mm *mm_of(const uint8_t *m)
+{
+    for (int i = 0; m && i < MM_SLOTS; i++) if (s_mm[i].mon == m) return &s_mm[i];
+    return 0;
+}
+
+/* the entry for a large monster, restarted when the object at that address is another monster */
+static struct ms_mm *mm_sync(uint8_t *m)
+{
+    if (!m || FIELD(uint8_t, m, 0xb5f7)) return 0;
+    uint8_t *r = em_rec(m);
+    if (!r) return 0;
+    uint16_t id = FIELD(uint16_t, m, 0xb5f0), serial = FIELD(uint16_t, r, 0x1b6);
+    int32_t max = FIELD(int32_t, r, 0x374);
+    if (max <= 0) return 0;
+    struct ms_mm *c = mm_of(m);
+    if (c && c->rec == r && c->id == id && c->serial == serial && c->max == max) return c;
+    for (int i = 0; !c && i < MM_SLOTS; i++) if (!s_mm[i].mon) c = &s_mm[i];
+    if (!c) return 0;
+    if (c->car.h[0]) fx_stop(&c->car, "another monster");
+    c->mon = m; c->rec = r; c->id = id; c->serial = serial; c->max = max; c->hp = FIELD(int32_t, r, 0x370);
+    c->built = 0; c->window = c->idle = 0; c->pins = c->ready = 0;
+    return c;
+}
+
+static int32_t mm_need(const struct ms_mm *c)
+{
+    return (int32_t)((float)c->max * (float)(MM_FIRST + MM_STEP * c->pins) * 0.01f);
+}
+
+static int mm_ready(const uint8_t *m)
+{
+    const struct ms_mm *c = mm_of(m);
+    return c && c->ready;
+}
+
+static void mm_hit(uint8_t *m)
+{
+    struct ms_mm *c = mm_of(m);     /* only monsters mm_tick found in the manager: never read an unknown object */
+    if (c) c->window = MM_WINDOW;
+}
+
+static void mm_pinned(uint8_t *m)
+{
+    struct ms_mm *c = mm_of(m);
+    if (!c) return;
+    if (c->pins < 200) c->pins++;
+    c->built = 0; c->ready = 0; c->window = 0;
+    logf("ms-magnet: monster %x pinned (%u so far); next pin needs %d damage", (uint32_t)(uintptr_t)m, c->pins,
+         mm_need(c));
+}
+
+static void mm_drop(struct ms_mm *c, const char *why)
+{
+    if (c->car.h[0]) fx_stop(&c->car, why);
+}
+
+#ifdef WP_MULTI
+static void mm_clear_all(const char *why)
+{
+    for (int i = 0; i < MM_SLOTS; i++) { mm_drop(&s_mm[i], why); s_mm[i].mon = 0; }
+}
+#endif
+
+/* the ready monster's sign: Frontier's magnetic marker orb floating over its back */
+static void mm_aura(uint8_t *p, struct ms_mm *c, float tk)
+{
+    uint8_t *m = c->mon;
+    c->idle = FIELD(uint8_t, m, 0x7652) == 1 ? 0 : c->idle + tk;
+    if (!MS_FXQ_ON || !FIELD(uint8_t, m, 0xb5f9) || c->idle > MM_AURA_IDLE ||
+        FIELD(uint8_t, m, 0x1054) != FIELD(uint8_t, p, 0x1054)) {
+        mm_drop(c, "monster sign hidden");
+        return;
+    }
+    float at[3];
+    for (int k = 0; k < 3; k++) at[k] = FIELD(float, c->rec, 0x40 + 4 * k);
+    float top = at[1] + MM_AURA_MIN;
+    const int16_t *r = MS_BODYDATA(m);
+    for (int i = 0; r && r[0] != -1 && i < 128; i++, r += 22) {
+        if (((uint16_t)r[5] & 0x100) || r[0] < 0 || r[0] > 254) continue;
+        const float *mat = joint_mat(m, (uint32_t)r[0]);
+        if (mat && mat[13] > top && mat[13] < at[1] + 3000) top = mat[13];
+    }
+    at[1] = top + MM_AURA_LIFT;
+    fx_follow(p, MS_FXQ_MARKER, at, 0, &c->car, 1e9f, tk);      /* moved every tick, re-posted only if it ended */
+}
+
+static void mm_tick(uint8_t *p, struct ms_state *s, float tk)
+{
+    if (!s->mm_init) {
+        for (int i = 0; i < MM_SLOTS; i++) { mm_drop(&s_mm[i], "new hunter"); s_mm[i].mon = 0; }
+        s->mm_init = 1;
+    }
+    void *mgr = MS_EM_MGR;
+    uint32_t seen = 0;
+    for (int i = 0; mgr && i < 10; i++) {
+        uint8_t *m = MS_EM_GET(mgr, i);
+        struct ms_mm *c = mm_sync(m);
+        if (!c) continue;
+        seen |= 1u << (c - s_mm);
+        int32_t hp = FIELD(int32_t, c->rec, 0x370);
+        if (hp <= 0) { c->ready = 0; c->built = 0; c->hp = hp; mm_drop(c, "monster down"); continue; }
+        if (c->window > 0) {
+            c->window -= tk;
+            if (hp < c->hp && !c->ready && s->pin_mon != m &&
+                FIELD(uint8_t, m, 0x1054) == FIELD(uint8_t, p, 0x1054)) {
+                c->built += c->hp - hp;
+                if (c->built >= mm_need(c)) {
+                    c->built = mm_need(c); c->ready = 1; c->idle = 0;
+                    logf("ms-magnet: monster %x magnetised (%d damage, pin %u): ready", (uint32_t)(uintptr_t)m,
+                         c->built, c->pins + 1);
+                }
+            }
+        }
+        c->hp = hp;
+        if (c->ready) mm_aura(p, c, tk); else mm_drop(c, "not magnetised");
+    }
+    for (int i = 0; i < MM_SLOTS; i++)
+        if (s_mm[i].mon && !(seen & (1u << i))) { mm_drop(&s_mm[i], "monster gone"); s_mm[i].mon = 0; }
+}
+
+/* the form whose pin leap the hunter is in or leading into (Magnetic Double Slash 11 / 135 -> 97, Magnetic Swipe
+ * 39 / 146 -> 94), else -1 */
+static int pin_leading_form(uint8_t *p)
+{
+    if (FIELD(uint16_t, p, 0x2506) != 0x10) return -1;
+    uint32_t no = FIELD(uint16_t, p, 0x250a);
+    if (no == 11 || no == 135 || no == 97) return 0;
+    return no == 39 || no == 146 || no == 94 ? 1 : -1;
+}
+
+/* Magnetise's clocks: active 1 -> lockout 2 -> charging 0. It holds out while that form's pin lead-in or leap is
+ * under way, so a leap chosen while it was active still spends it instead of missing with the gauge paid */
+static void mag_tick(uint8_t *p, struct ms_state *s, float tk)
+{
+    for (int m = 0; m < 2; m++) {
+        if (!s->mag[m] || (s->mag_v[m] -= tk) > 0) continue;
+        if (s->mag[m] == 1 && pin_leading_form(p) == m) { s->mag_v[m] = 0.5f; continue; }
+        s->mag[m] = s->mag[m] == 1 ? 2 : 0;
+        s->mag_v[m] = s->mag[m] == 2 ? MAG_LOCK : 0;
+        logf("msport: %s Magnetise %s", m ? "Impact" : "Cutting", s->mag[m] == 2 ? "over: lockout" : "charging");
+    }
+}
+
+/* The HUD's clocks (ms_hud.c): a timer is the ticks since its event + 1, 0 = off */
+static void hud_age(float *t, float length, float tk)
+{
+    if (*t && (*t += tk) - 1.0f >= length) *t = 0;
+}
+
+static void hud_tick(struct ms_state *s, float tk)
+{
+    struct ms_hud *h = &s->hud;
+    h->clock += tk;                                  /* MHF's frame counter; wraps where 46, 35 and 13 do */
+    if (h->clock >= 46.0f * 35.0f * 13.0f) h->clock -= 46.0f * 35.0f * 13.0f;
+    hud_age(&h->spend, 31, tk);
+    for (int i = 0; i < 5; i++) hud_age(&h->bar[i], 21, tk);
+    hud_age(&h->mash, 11, tk);
+    for (int i = 0; i < 2; i++) hud_age(&h->press[i], 4, tk);
+    hud_age(&h->finish, 25, tk);
+}
+
+/* the gauge's horseshoe (MHF 0x103399c0 asks 0x10331d80 attract / 0x10331e20 repel: the marker and its distance, not
+ * gauge or stamina) */
+void ms_hud_ranges(uint8_t *p, struct ms_state *s, int *attract, int *repel)
+{
+    float d = s->mk_mon ? marker_dist(p, s) : -1.0f;
+    *attract = d > 1400 && d < 4000;
+    *repel = d > 0 && d < 1400;
+}
+
 static void tick(uint8_t *p, struct ms_state *s, float tk)
 {
+    hud_tick(s, tk);
+    if (MS_IS_LOCAL(p)) mm_tick(p, s, tk);
     attacks_transition(p,s);   /* cancel before a queued Shock can arm another hit */
     ms_sound_tick(p, s, tk);
     fx_posts(p, s);
     fxw_tick();
+    fx_kill_tick();
     fx_queue_tick(p, s, tk);
     shock_tick(p, s, tk);
     if (s->shot_on) {                                   /* the marker shot (S: GU's marker flash as its look) */
@@ -1096,12 +1400,7 @@ static void tick(uint8_t *p, struct ms_state *s, float tk)
         MS_EFFECT(p, MS_EFX_AURA);
     }
     if (s->gauge < GAUGE_MAX && (s->regen += tk) >= 30) { s->regen -= 30; gauge_add(s, REGEN); }
-    for (int m = 0; m < 2; m++) {
-        if (!s->mag[m] || (s->mag_v[m] -= tk) > 0) continue;
-        s->mag[m] = s->mag[m] == 1 ? 2 : 0;
-        s->mag_v[m] = s->mag[m] == 2 ? MAG_LOCK : 0;
-        logf("msport: %s Magnetise %s", m ? "Impact" : "Cutting", s->mag[m] == 2 ? "over: lockout" : "charging");
-    }
+    mag_tick(p, s, tk);
     if (s->mk_mon) {
         if (!s->att) s->mk_t -= tk;                     /* frozen during the attraction */
         if (s->mk_t <= 0 || !em_alive(s->mk_mon, p)) {
@@ -1120,17 +1419,17 @@ static void tick(uint8_t *p, struct ms_state *s, float tk)
     if (!ms_drawn(p)) { s->mode = 0; s->flags &= ~(1u | 0x8000u); }
     if (FIELD(uint16_t, p, 0x2506) != 0x10) {          /* GU's own action (hit, roll...): no flight, no pin */
         keep_end(p, s, "GU action", FIELD(uint16_t, p, 0x250a));   /* MHF: that change also runs 0x10a80050 */
-        s->air = 0; s->att = 0; s->pin_mon = 0; s->pin_pending = 0;
+        s->air = 0; s->att = 0; s->pin_mon = 0; s->pin_pending = 0; s->leap_charged = 0;
         s->flags &= ~0x1010u;
     }
     if (!(s->flags & 1) && s->aim_view) aim_view(p, s);   /* sheathed / ended outside ms_input */
 }
 
-static void recovery_clock(uint8_t *p, struct ms_state *s)
+static void clock_tick(uint8_t *p, struct ms_state *s)
 {
     if (FIELD(uint16_t,p,0x2506)==0x10 && FIELD(uint16_t,p,0x250a)==s->action)
         s->action_clock += FIELD(float,p,0x1c);
-    else s->action_clock = s->recovery_end = 0;
+    else s->action_clock = 0;
 }
 
 void ms_input(uint8_t *p)
@@ -1140,7 +1439,7 @@ void ms_input(uint8_t *p)
     trace(p);
 #endif
     struct ms_state *s = ms_of(p);
-    recovery_clock(p,s);
+    clock_tick(p,s);
     static int s_stats;
     elem_fix(p);
     if (!s_stats++) {                                   /* test 5: no element in the smithy nor on hits: the stats the
@@ -1205,6 +1504,12 @@ void ms_input(uint8_t *p)
     }
     for (uint32_t k = 0; k < MS_NPAIRS; k++)
         if (input(s, ms_pairs[k].inp, held, trig, combo, r) && cond(p, s, ms_pairs[k].cond)) {
+            if (pin_leap_blocked(s, ms_pairs[k].inp, jst, jno)) {
+                static int s_np;
+                if (s_np++ < 20) logf("ms-magnet: pin leap refused in action %u: %s Magnetise is not active", jno,
+                                      s->mode ? "Impact" : "Cutting");
+                continue;
+            }
             MS_SET_CLASS_ID(p, base + k);
             set = 1;
         }
@@ -1374,22 +1679,31 @@ static void elem_fix(uint8_t *p)
 }
 
 /* slot 37 (+0x94): GU calls it after the damage of the owner's attack on a monster (kind 1). MHF on hit: gauge
- * + 600 * MV / 100, this mode's Magnetise charge + MV * 80 / 100 while charging; the pin attack starts the pin */
+ * + 600 * MV / 100, this mode's Magnetise charge + MV * 80 / 100 while charging (not from the pin finisher 105 /
+ * 157: it is what the spent Magnetise paid for); the pin attack starts the pin */
 void ms_on_hit(uint8_t *p, uint8_t *atk, uint8_t *mon, uint32_t kind)
 {
     if (kind != 1 || !mon) return;
     struct ms_state *s = ms_of(p);
     uint32_t slot = (uint32_t)(atk - (p + 0x3020)) / 0xb8, hit = slot < 2 ? s->armed[slot] : 0;
-    uint32_t mv = hit < MS_NHITS ? ms_hit_mv[hit] : 0, m = s->mode;
-    gauge_add(s, HIT_GAIN * (int32_t)mv / 100);
-    if (s->mag[m] == 0 && s->mag_v[m] < MAG_READY) {
-        s->mag_v[m] += mv * MAG_CHARGE / 100.0f;
+    uint32_t mv = hit < MS_NHITS ? ms_hit_mv[hit] : 0, m = s->mode, meter = METER_PERCENT(hit);
+    gauge_add(s, HIT_GAIN * (int32_t)mv * (int32_t)meter / 10000);
+    if (s->mag[m] == 0 && s->mag_v[m] < MAG_READY && s->action != 105 && s->action != 157) {
+        s->mag_v[m] += mv * MAG_CHARGE * meter / 10000.0f;
         if (s->mag_v[m] >= MAG_READY) { s->mag_v[m] = MAG_READY; logf("msport: %s Magnetise ready", m ? "Impact" : "Cutting"); }
     }
     /* A confirmed hit can change GU's transient hurt/AI gates before this
      * callback. Membership, life and area govern ownership after the hit. */
-    if ((s->action == 94 || s->action == 97) && !s->pin_mon && em_alive(mon,p) && !FIELD(uint8_t,mon,0xb5f7))
-        s->pin_pending = mon;
+    if (MS_IS_LOCAL(p) && s->pin_mon != mon) mm_hit(mon);      /* a pinned monster does not build up */
+    if ((s->action == 94 || s->action == 97) && !s->pin_mon && em_alive(mon,p) && !FIELD(uint8_t,mon,0xb5f7)) {
+        /* our own pin needs a leap that spent Magnetise and a magnetised monster; another player's client decides
+         * theirs (as before) */
+        if (!MS_IS_LOCAL(p) || (FIELD(uint16_t, p, 0x2506) == 0x10 && s->leap_charged && mm_ready(mon)))
+            s->pin_pending = mon;
+        else
+            logf("ms-magnet: pin leap hit monster %x without a pin (leap charged %u, monster ready %d)",
+                 (uint32_t)(uintptr_t)mon, s->leap_charged, mm_ready(mon));
+    }
     static int s_n;
     if (s_n++ < 300) logf("msport: hit %u (MV %u) slot %u on monster %x in action %u", hit, mv, slot,
                           (uint32_t)(uintptr_t)mon, s->action);
@@ -1434,11 +1748,15 @@ int ms_invuln(uint8_t *p)
 
 /* ------------------------------------------------------------------------------------------------ motion */
 
+/* A leap raises its airborne flag two frames before its upward drive. On uneven ground the hunter can stand a few
+ * cm above the ground probe; counting that as already lifted off let the pre-launch fall "land" the leap at once
+ * (the pin leap then missed). Within this height of the ground he has not left it yet. */
+#define MS_LIFTED 30.0f
 static void set_air(uint8_t *p, struct ms_state *s)
 {
     if (s->air) return;
     s->air = 1; s->vy = 0;
-    s->air_lifted = pos_of(p)[1] > MS_GROUND_Y(p) + 0.01f;
+    s->air_lifted = pos_of(p)[1] > MS_GROUND_Y(p) + MS_LIFTED;
     MS_MOVE_STATE(p, 2);
 }
 
@@ -1632,10 +1950,12 @@ static void pin_start(uint8_t *p, struct ms_state *s)
         MS_SET_ACTION(p,0x10,(s->flags&0x8000)?156:100,0);
         return;
     }
+    if (MS_IS_LOCAL(p)) mm_pinned(m);
     for (int i = 0; i < 3; i++) s->pin_off[i] = q[i] - FIELD(float, r, 0x40 + 4 * i);
     s->pin_yaw_m = FIELD(uint16_t, r, 0x54); s->pin_yaw_p = FIELD(uint16_t, p, 0xfec);
     s->air = 0; s->att = 0;
     s->pin_hold = PIN_HOLD; s->pin_cd = 0; s->qte = 0;
+    s->hud.mash = s->hud.press[0] = s->hud.press[1] = s->hud.finish = 0;
     logf("msport: Magnetic Pin on monster %x (em %u)", (uint32_t)(uintptr_t)m, FIELD(uint8_t, m, 0xb5f4));
     MS_SET_ACTION(p, 0x10, 98, 0);
 }
@@ -1663,12 +1983,17 @@ static int pin_tick(uint8_t *p, struct ms_state *s, float tk, uint32_t no)
     if (no != 99) return 0;
     MS_IFRAMES(p, 8.0f, 1);                             /* MHF: P+0x4ee = 4 ticks while pinned */
     s->pin_cd -= tk; s->pin_hold -= tk;
-    if ((FIELD(uint16_t, p, 0x13f8) & (PAD_U | PAD_R)) && s->pin_cd < 1) {
+    uint32_t mash = FIELD(uint16_t, p, 0x13f8) & (PAD_U | PAD_R);
+    if (mash && s->pin_cd < 1) {
         s->pin_cd = 4; s->qte += 4; s->pin_hold += 4;
+        s->hud.mash = 1;                                /* HUD: MHF's slider shake (MS+0x59) and button drop */
+        if (mash & PAD_U) s->hud.press[0] = 1;
+        if (mash & PAD_R) s->hud.press[1] = 1;
         if (s->pin_hold > PIN_HOLD_MAX) s->pin_hold = PIN_HOLD_MAX;
     }
     if (s->qte >= QTE_WIN) {
         logf("msport: pin QTE success: Pin Finisher");
+        s->hud.finish = 1;                              /* HUD: MHF's FINISH burst */
         MS_SET_ACTION(p, 0x10, imp ? 157 : 105, 0);
         return 1;
     }
@@ -1799,7 +2124,7 @@ static void action_start(uint8_t *p, struct ms_state *s, const struct ms_action 
     float t[3], *q = pos_of(p);
     keep_end(p, s, "action change", no);               /* MHF: 0x10a80a00 -> 0x10a80050 clears ext+0x284 (C) */
     s->action = (uint16_t)no; s->fired = s->code_fired = 0;
-    s->action_clock = s->recovery_end = 0;
+    s->action_clock = 0;
     s->flags &= 0x1 | 0x10 | 0x40 | 0x1000 | 0x8000;
     s->end_on_land = 0;
     if (!IN(s_pin_keep, no)) {
@@ -1811,6 +2136,17 @@ static void action_start(uint8_t *p, struct ms_state *s, const struct ms_action 
     if (!IN(s_attract, no)) { if (s->att) att_log(p, s, "action change"); s->att = 0; s->flags &= ~0x1000u; }
     s->mode = a->mode;
     if (IN(s_cost, no)) gauge_add(s, -BAR);
+    if (no == 94 || no == 97) {         /* the pin leap spends its form's Magnetise as it starts (94 = the Impact
+                                           Swipe's leap, 97 = the Cutting Slash's; MHF lists both leaps as Cutting
+                                           actions, so s->mode does not name the form); charging starts again at once
+                                           (no lockout, unlike running out) */
+        unsigned form = no == 94;
+        s->leap_charged = 0;
+        if (MS_IS_LOCAL(p) && s->mag[form] == 1) {
+            s->leap_charged = 1; s->mag[form] = 0; s->mag_v[form] = 0;
+            logf("ms-magnet: pin leap %u spends %s Magnetise", no, form ? "Impact" : "Cutting");
+        }
+    } else if (!IN(s_pin_keep, no)) s->leap_charged = 0;
     MS_ACTION_FLAGS(p, s->air || s->pin_mon ? 2 : 0, 1, 0);
     ((void (*)(void *, uint32_t))MS_VT(p, 0x46c))(p, 1);
     if (no == 78 || no == 79 || guard_draw || ((no == 59 || no == 73) && !ms_drawn(p)))
@@ -1871,8 +2207,9 @@ static int step_done(uint8_t *p, struct ms_state *s, const struct ms_step *st)
 }
 
 /* hits MHF's code spawns (0x103339d0): the Guard Counter successes 57 / 76 / 77 special #5 / #6 / #7 at f32, the
- * Finishing Slashes 152 / 154 / 155 special #10 after f38 when magnetised; the Magnetic Shock 5 x 3 task from 159 /
- * 160 at f8 (step 0: 1031 / 1032) and 161 / 162 at the start of 1082 (step 1) */
+ * Finishing Slashes 152 / 154 / 155 special #10 at f38 of the swing (step 1: motion 1035; MHF picks the code by the
+ * current motion, 0x10334b11) when magnetised; the Magnetic Shock 5 x 3 task from 159 / 160 at f8 (step 0: 1031 /
+ * 1032) and 161 / 162 at the start of 1082 (step 1) */
 static void code_hits(uint8_t *p, struct ms_state *s, uint32_t no, int k)
 {
     uint32_t hit = 0;
@@ -1887,7 +2224,9 @@ static void code_hits(uint8_t *p, struct ms_state *s, uint32_t no, int k)
     if (no == 57) hit = MS_HIT_SPECIAL_5;
     else if (no == 76) hit = MS_HIT_SPECIAL_6;
     else if (no == 77) hit = MS_HIT_SPECIAL_7;
-    else if ((no == 152 || no == 154 || no == 155) && s->mag[s->mode] == 1) { hit = MS_HIT_SPECIAL_10; f = 38; }
+    else if (k == 1 && (no == 152 || no == 154 || no == 155) && s->mag[s->mode] == 1) {
+        hit = MS_HIT_SPECIAL_10; f = 38;                /* step 0 is the wind-up, which also passes f38 */
+    }
     if (hit && MS_REACHED(p, f)) { s->code_fired |= 1; arm(p, s, hit); }
 }
 
@@ -1916,15 +2255,6 @@ static void finish(uint8_t *p, struct ms_state *s, const struct ms_action *a, in
     if (k + 1 < a->nsteps) { start_step(p, s, a, k + 1); return; }
     if (s->pin_mon) pin_end(p, s);
     if (s->air) { s->air = 0; s->att = 0; MS_MOVE_STATE(p, 0); }   /* GU's ground step starts its fall */
-    unsigned recovery = ms_recovery_frames(a->no);
-    if (recovery) {
-        if (s->recovery_end == 0) {
-            s->recovery_end = s->action_clock + recovery;
-            logf("ms-recovery: action %u tail %u frames at clock %d",a->no,recovery,(int)s->action_clock);
-        }
-        if (s->action_clock < s->recovery_end) return;
-        logf("ms-recovery: action %u ready at clock %d",a->no,(int)s->action_clock);
-    }
     static int s_n;
     if (s_n++ < 100) logf("msport: action %u done: drawn neutral", a->no);
     MS_TO_NEUTRAL(p, 0, 4, 0, 0, 0, 0);
@@ -1935,9 +2265,9 @@ void ms_act(uint8_t *p)
     uint32_t no = FIELD(uint16_t, p, 0x250a);
     struct ms_state *s = ms_of(p);
     /* GU's input dispatcher (27c97c) skips nonlocal hunters. Their weapon
-     * actions still run, so advance their recovery clock here. The local
+     * actions still run, so advance their action clock here. The local
      * hunter keeps its existing input-side update and must not tick twice. */
-    if (!(FIELD(uint8_t,p,0x13cc)&1)) recovery_clock(p,s);
+    if (!(FIELD(uint8_t,p,0x13cc)&1)) clock_tick(p,s);
     if (no == MS_RELEASE) {                     /* MHF shared 208: the charge released */
         logf("msport: Triple Strike released at f%d, A %s, charge %d/%d ticks (level %u)", (int)MS_FRAME(p),
              (FIELD(uint16_t, p, 0x13f4) & PAD_R) ? "held" : "up", (int)s->charge, CHARGE_T, s->charge_lvl);
@@ -1959,7 +2289,6 @@ void ms_act(uint8_t *p)
     if (step == 0) { action_start(p, s, a); start_step(p, s, a, 0); return; }
     int k = (int)step - 1;
     if (k >= a->nsteps) return;
-    if (s->recovery_end > 0) { finish(p,s,a,k); return; }
     const struct ms_step *st = &ms_steps[a->step0 + k];
     float tk = tick_len(p), *q = pos_of(p);
     s->step_t += tk;

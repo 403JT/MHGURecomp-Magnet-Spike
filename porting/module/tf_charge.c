@@ -23,10 +23,18 @@ void tf_kenbu_contact(TfCharge *c,unsigned target)
 {if(c->active&&target<2&&c->hits[target]<32767)c->hits[target]++;}
 unsigned tf_kenbu_kaihou_contact(TfCharge *c,unsigned bucket)
 {
- /* C: 0x11203f60 + 0x113367c0 + mhfdat+0x958: 0 hits = no boom; 1..3 = 50; 4..11 = 100; 12+ = 200; once/bucket. */
+ /* C: 0x11203f60 + 0x113367c0 + mhfdat+0x958: tier tags 50/100/200 (1..3 / 4..11 / 12+ hits); once/bucket.
+  * Delivery HP scales by weapon attack via tf_kenbu_kaihou_hp (D99: 10%/20%/38%). */
  if(!c||!c->active||bucket>=2||c->boomed[bucket]||!c->hits[bucket])return 0;
  c->boomed[bucket]=1;
  unsigned h=c->hits[bucket];return h>=12?200:h>=4?100:50;
+}
+unsigned tf_kenbu_kaihou_hp(unsigned tier_tag,unsigned weapon_raw)
+{
+ if(!tier_tag||!weapon_raw)return 0;
+ unsigned pct=tier_tag>=200u?38u:tier_tag>=100u?20u:10u;
+ unsigned hp=(weapon_raw*pct+50u)/100u;
+ return hp?hp:1u;
 }
 int tf_kenbu_swing_mv(unsigned swing,unsigned ex_buff)
 {

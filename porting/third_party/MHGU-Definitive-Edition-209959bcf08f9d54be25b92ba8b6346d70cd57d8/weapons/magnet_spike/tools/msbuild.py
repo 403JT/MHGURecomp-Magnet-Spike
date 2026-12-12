@@ -549,9 +549,34 @@ WALK = (40, 44)
 WALK_TABLES = (1, 11, 12, 13)
 WALK_CANCELS = []                     # (mode, input, cond, next), MHF's walk cancels unlike idle's (build_commands)
 WINDOW_TABLES = []                    # source rules for timing that GU's three frame fields cannot express
-RECOVERY_FRAMES = {int(a):int(f) for a,f in re.findall(
-    r'\bX\((\d+),\s*(\d+)\)',
-    open(os.path.join(os.path.dirname(__file__), '../module/ms_recovery.h'), encoding='utf-8').read())}
+# Moves that deal no damage keep MHF's stick cancel (input 1: start walking) at MHF's timing: the Magnetic
+# Evasions, guards, form switches, repulsion, the marker shot, pin releases / QTE animations and the approach-cancel
+# landings. The Guard Counter (14) swings after its guard and the Retreat Slash (106) hits, so both follow the attack
+# rules below; Impact's guards (112 / 113) deal no damage.
+STICK_KEEPS = frozenset((42, 46, 55, 56, 64, 65, 66, 67, 70, 75, 82, 84, 90, 91, 92, 93, 100, 101, 102, 103, 104,
+                         107, 108, 112, 113, 116, 117, 156, 158))
+
+# beta.7 exit timing (user decisions 2026-11-27, measured against MHGU's 11 melee weapons; notes/mechanics.md "Exit
+# windows"). All delays are 60-Hz game frames on the action clock after the move's LAST hit (EXIT_CODE_HITS: hits
+# the module spawns). module/cancel_windows.c applies them (mode 1: this OR MHF's window, mode 2: both).
+EXIT_ROLL, EXIT_CHAIN, EXIT_WALK = 29, 27, 98
+EXIT_ROLL_INPUTS = (0, 8, 10, 17, 23, 24)       # roll, magnetic evasions, retreat slash, attract / repel
+EXIT_CHAIN_INPUTS = (2, 3, 4, 5, 6, 7, 9, 22)   # the next attack (X / A / X+A, transform, magnetic attacks)
+# Combo ends keep MHF's roll and follow-up timing (beta.6's added combo-end delay, ms_recovery.h, is gone); like every
+# attack they can be walked out of from EXIT_WALK on.
+FINISHERS = frozenset((4, 10, 26, 28, 29, 35, 36, 60, 74, 105, 157))
+EXIT_AIRBORNE = frozenset((59, 73, 94, 97, 98))  # falling attacks and the pin leaps / pin: no stick in MHF, unchanged
+# damaging moves without a hit event: the Triple Strike charge never walks (beta.5); the aerial landing 60 counts
+# from its start (the landing)
+EXIT_NO_HIT = frozenset((34,))
+ATTACK_EVENTS = (3, 43, 44)                     # attacks and the pin finisher's specials; 4 (the marker shot, the
+                                                # pin's detection volume) and 42 (special #11, the evasions' detection
+                                                # volume) deal no damage
+# the module's Magnetic Shock 5 x 3 hits later than the events, in step 1 (motion frame of the last spot): 159 / 160
+# start at f8 of step 0 (23 frames at 110 %) and end 20 game frames later; 161 / 162 start with step 1 (f56). The
+# Finishing Slashes' magnetised special (152 / 154 / 155, f38 of step 1) is not listed: it comes 10 motion frames after
+# their own f28 hit and before any exit (MHF's windows open at f44 or later), so their exits stay timed from f28
+EXIT_CODE_HITS = {159: (1, 77), 160: (1, 77), 161: (1, 78), 162: (1, 78)}
 
 
 def weapon_commands(C, k, window):
@@ -577,6 +602,46 @@ def weapon_commands(C, k, window):
     return out
 
 
+def damaging(acts, a):
+    """does action a deal damage (a hit event, or one the module spawns)? The marker shots' special is the marker"""
+    return a in EXIT_CODE_HITS or any(e[5] in ATTACK_EVENTS for e in acts[a]['events'])
+
+
+def last_hit(acts, a):
+    """the move's last hit as a window time (step, kind, cond, frame, loop; kind 1 = the step's start); a move
+    without one: its start"""
+    hits = []                                   # (step, loop, frame), frame -1 = at the step's start
+    for e in acts[a]['events']:
+        if e[5] in ATTACK_EVENTS:
+            if e[1] not in (0, 1) or e[2] > 0:
+                raise RuntimeError('action %d: a hit without a plain time (kind %d, level %d)' % (a, e[1], e[2]))
+            hits.append((e[0], 0, -1) if e[1] == 1 else (e[0], e[4], e[3]))
+    if a in EXIT_CODE_HITS:
+        step, frame = EXIT_CODE_HITS[a]
+        hits.append((step, 0, frame))
+    step, loop, frame = max(hits) if hits else (0, 0, -1)
+    return (step, 1, 0, 0, 0) if frame < 0 else (step, 0, 0, frame, loop)
+
+
+def exit_rule(acts, a, c):
+    """beta.7: (mode, time, delay) for MHF cancel c of action a. Mode 1: the cancel also opens `delay` frames after
+    `time` (roll / follow-ups); mode 2: it opens only once both MHF's window and that have passed (the walk);
+    mode 0: MHF's window alone"""
+    inp = c['input']
+    if inp == 1:
+        if a in STICK_KEEPS:
+            return (0, (0, 2, 0, 0, 0), 0)
+        if not (damaging(acts, a) or a == 60):
+            raise RuntimeError('action %d: a walk cancel on a move without damage' % a)
+        return (2, last_hit(acts, a), EXIT_WALK)
+    if damaging(acts, a) and a not in FINISHERS and a not in EXIT_AIRBORNE:
+        if inp in EXIT_ROLL_INPUTS or c['next'] in (202, 203):
+            return (1, last_hit(acts, a), EXIT_ROLL)
+        if inp in EXIT_CHAIN_INPUTS:
+            return (1, last_hit(acts, a), EXIT_CHAIN)
+    return (0, (0, 2, 0, 0, 0), 0)
+
+
 def build_commands(acts, gs_m0):
     """-> (command files {path: bytes}, table list bytes, {(action, step): table index}, report)"""
     C = Commands(gs_m0)
@@ -584,7 +649,6 @@ def build_commands(acts, gs_m0):
     dynamic = {a for a in ACTIONS if any(
         any(t[4] for t in c['buf'] + c['go'] if t[1] not in (1, 2))
         for c in acts[a]['cancels'])}
-    dynamic.update(RECOVERY_FRAMES)
     gst = gs_tables(gs_m0)
     tables, report = [], []
     WALK_CANCELS[:] = [(mode, c['input'], c['cond'], c['next']) for mode, a in enumerate(WALK)
@@ -617,8 +681,14 @@ def build_commands(acts, gs_m0):
     # among equals: test 1's X + A after the Guard Counter lost to a tilted stick)
     index = {}
     for a in ACTIONS:
-        cs = sorted(acts[a]['cancels'], key=lambda c: (-c['pri'], c['input'] == 1))
-        cs = [c for c in cs if any(command_window(c,j) is not None for j in range(len(acts[a]['steps'])))]
+        # beta.7: the late walk comes after every other command, so an attack or roll pressed with the stick tilted wins
+        cs = sorted(acts[a]['cancels'],
+                    key=lambda c: (c['input'] == 1 and a not in STICK_KEEPS, -c['pri'], c['input'] == 1))
+        cs = [c for c in cs if any(command_window(c,j) is not None for j in range(len(acts[a]['steps'])))
+              and (c['input'] != 1 or a not in EXIT_NO_HIT)]
+        exits = [exit_rule(acts, a, c) for c in cs]
+        if any(e[0] for e in exits):
+            dynamic.add(a)
         for k in range(len(acts[a]['steps'])):
             t, gate_rows = [], []
             for ci,c in enumerate(cs):
@@ -636,8 +706,8 @@ def build_commands(acts, gs_m0):
                     gate_rows.append(ci)
             index[(a, k)] = len(tables)
             if a in dynamic and gate_rows:
-                WINDOW_TABLES.append(dict(action=a,step=k,table=2000+len(tables),cancels=cs,rows=gate_rows,
-                    recovery=RECOVERY_FRAMES.get(a,0) if k==len(acts[a]['steps'])-1 else 0))
+                WINDOW_TABLES.append(dict(action=a,step=k,table=2000+len(tables),cancels=cs,exits=exits,
+                    rows=gate_rows))
             tables.append(t)
             report.append('table %3d: action %3d step %d: %s' % (
                 len(tables) - 1, a, k, ', '.join('%s %g/%g/%g' % (
@@ -874,7 +944,7 @@ def main(report_only=False, build_reticle=True):
         write('weapon/w05/snd/%s.arc' % name, rom().read('/nativeNX/arc/weapon/w00/snd/%s.arc' % name))
     write('weapon/w05/g00.arc', arcpack.build([('weapon\\w05\\mot\\wg05_00', T_LMT, wlist),
                                                ('weapon\\w05\\mot\\wg05_sa_00', T_LMT, empty_list())]))
-    print('HUD: ' + mshud.build())                      # the gauge's look (ms_class.c hud_look)
+    print('HUD: ' + mshud.build())                      # MHF's Magnet Spike HUD (ms_hud.c)
     if build_reticle:
         print('reticle: ' + mshud.build_reticle())
     else:

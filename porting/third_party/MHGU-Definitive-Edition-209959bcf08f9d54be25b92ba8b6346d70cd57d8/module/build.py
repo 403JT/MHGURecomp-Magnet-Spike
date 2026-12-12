@@ -359,7 +359,8 @@ if MS_SLICE:
         ('ms_setmotion', 0x53A164),   # unit set-motion (unit, motion, mode): class 5's Impact idle / walk slots
         ('ms_forge_create', 0x6F9658),    # smithy create getter (this, type, row): type 12 = ours
         ('ms_forge_process', 0x70153C),   # smithy process getter (this, type, row): type 12 = ours
-        ('ms_hud', 0x646560),         # CB phial widget update after its hunter reads (r4 widget, r5 hunter)
+        ('ms_hud', 0x6463fc),         # CB gauge widget update body (r0 widget): ms_hud.c draws our layout's
+        ('ms_hud_load', 0x56e1a8),    # HUD widget layout load (r0 widget, r1 file): the CB gauge takes ms_hud.gui
         ('ms_scope', 0x61E1F4),       # scope widget update entry (r0 widget): MHF's reticle (ms_reticle)
         ('ms_snd_file', 0x4EA0DC),    # weapon sound-request file ID (?, class, equipment, k): class 5 asks as GS
         ('ms_wsync', 0x308DDC), ('ms_wsync2', 0x308E68),  # weapon sync's class reads: class 5 picks by mode as SA
@@ -394,7 +395,7 @@ def ms_patches(img):
         (0x28AC94, 0xE3A01047, 0xE3A01045),    # the same mask at 0x28ac80
         (0x180DA8, 0xA0, 0x40),                # switch(class) 0x180d78: class 5 -> class 0's case (was 4 / 6 / 10)
         (0x665B34, 0x58, 0x264),               # switch(class) 0x665b04 (HUD gauges): class 5 -> the Charge Blade's
-                                               # case (sharpness + phials; ms_hud drives the phials: magnet gauge)
+                                               # case (sharpness + the CB gauge widget: ms_hud.c, MHF's HUD)
         (0x1630594, 6, 5), (0x16309C4, 6, 5),  # per-class values for classes 4..10 (0x58a1d4 / 0x58eff4): 6 -> 5
         (0x1628064, 2, 1),                     # gunner table by type - 7 (0x26ee8c strips blademaster armor)
         (0x145B94, 0xE3072FDF, 0xE3072FFF),    # item box blademaster / gunner mask 0x7fdf -> 0x7fff

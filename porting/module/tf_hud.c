@@ -77,7 +77,10 @@ int tf_hud_c(uint32_t *regs)
  struct tf_state *s=wp_tf_find(p);TfHudView view={0};TfHudPlan plan;
  if(shown&&s&&s->owner==p){
   const TfGauges *g=tf_gauge_view(s);unsigned hits=s->charge.hits[0]>s->charge.hits[1]?s->charge.hits[0]:s->charge.hits[1];
-  view=(TfHudView){g->combo_display,g->ex_display,g->combo_timer,g->combo_max,g->kyomei,g->kyomei_max,g->pulse,clock.owner==p?clock.phase:0,1,g->mode,s->charge.active,hits>255?255:hits};
+  /* D114: Frontier 11344b50/11326df0 draws EX (Dodge) on the top blue row and
+   * Combo on the bottom red/yellow row. TfHudView.combo feeds the top row and
+   * TfHudView.ex feeds the bottom row (legacy W11a field names kept intact). */
+  view=(TfHudView){g->ex_display,g->combo_display,g->combo_timer,g->combo_max,g->kyomei,g->kyomei_max,g->pulse,clock.owner==p?clock.phase:0,1,g->mode,s->charge.active,hits>255?255:hits};
  }else if(!s||s->owner!=p)tf_hud_clock(&clock,0,0,0,0);
  tf_hud_plan(&view,&plan);SHOW(gui,5,shown&&view.valid);
  static const uint32_t corners[]={0xa4dd10,0xa4dd54,0xa4dd98,0xa4dddc};

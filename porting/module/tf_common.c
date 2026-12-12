@@ -1,6 +1,7 @@
 /* Own controllers for source group0. All windows are source motion frames.
  * Evidence: w6/continuation/source-common-bytes.md (DLL cbfcafb7...). */
 #include "tf_engine.h"
+#include "tf_physics.h"
 #ifdef WP_TF_COMBAT_TEST
 #include "tf_combat.h"
 #endif
@@ -10,7 +11,7 @@ static int fall(struct tf_state *,uint32_t);
 int tf_common_is_action(unsigned a){return step(a)||a==200||a==201||a==202||a==9;}
 static int finish(struct tf_state *s,unsigned target)
 {
- tf_interrupt(s);s->group=0;s->action=target;tf_notify(s,TF_FINISH,target,0);return 1;
+ tf_interrupt(s);s->group=0;s->action=target;s->post44_step=0;tf_notify(s,TF_FINISH,target,0);return 1;
 }
 static int route(struct tf_state *s,unsigned target)
 {
@@ -30,8 +31,9 @@ int tf_common_start(struct tf_state *s,unsigned a)
  if(step(a)&&s->stamina<s->evade_cost)return 0; /* Frontier 0x11328431: Step requires stamina >= evade_cost. */
 #endif
  if(!tf_can_start(s,0,a))return 0;
+ uint8_t keep_post44=(a>=107u&&a<=110u)?s->post44_step:0u;
  uint32_t gen=s->generation+1;tf_interrupt(s);if(s->generation!=gen)return 0;
- s->group=0;s->action=a;s->enabled=1;s->common.active=1;s->common.buffered=-1;s->common.ticks=0;
+ s->group=0;s->action=a;s->enabled=1;s->post44_step=keep_post44;s->common.active=1;s->common.buffered=-1;s->common.ticks=0;
  if(a!=9){s->air=0;s->land_end=0;}
  unsigned mot=0,blend=2,owner=TF_ROOT_NATIVE_MOTION;
  if(step(a)){
@@ -157,6 +159,14 @@ static void extender(struct tf_state *s)
  struct tf_common_move m={a>=2?v:0,0,a<=1?v:0,TF_ROOT_NATIVE_MOTION};
  notify(s,TF_COMMON_MOVE,&m);
 }
+/* D118 (bug 2, ledge freeze). Root cause (live trace, INV1 diag build): the fall clamps its
+ * descent to the floor sampled BEFORE this tick's forward drift, then the host resamples the
+ * floor AFTER the drift. On ground that descends along the drift the new floor is always a
+ * little lower again, so height>floor never becomes false and the hunter "skis" down the slope
+ * in the fall pose until something interrupts it. Reaching the floor sampled at the start of
+ * the tick is the landing. The tick limit and the failed-landing exit below are safety nets:
+ * a real drop never lasts this many ticks (>95 m at the source gravity). */
+#define TF_FALL_TICK_LIMIT 150u
 static int fall(struct tf_state *s,uint32_t input)
 {
 #ifdef WP_TF_COMBAT_TEST
@@ -169,10 +179,12 @@ static int fall(struct tf_state *s,uint32_t input)
   * update environment_valid/height/floor/wall_takeoff from proven GU probes. */
  notify(s,TF_COMMON_FALL,c);if(s->generation!=gen||!s->enabled||s->group!=0||s->action!=9)return 1;
  if(!c->environment_valid)return 0;
+ if(c->ticks>TF_FALL_TICK_LIMIT){tf_physics_safe_abort(s);return 1;}
  for(unsigned i=0;i<3;i++)c->velocity[i]+=c->acceleration[i];
  if(c->velocity[0]<0)c->velocity[0]=0;if(c->velocity[2]<0)c->velocity[2]=0;
  struct tf_common_move m={c->velocity[0],c->velocity[1],c->velocity[2],TF_ROOT_SOURCE_PHYSICS};
- if(m.y<0&&c->height+m.y<c->floor)m.y=c->floor-c->height;
+ int reached=0;
+ if(m.y<0&&c->height+m.y<=c->floor){m.y=c->floor-c->height;reached=1;}
  c->height+=m.y;notify(s,TF_COMMON_MOVE,&m);
  if(s->generation!=gen||!s->enabled||s->group!=0||s->action!=9)return 1;
  /* 1132fd40 only samples while no request is pending; frame0 gate. */
@@ -180,13 +192,15 @@ static int fall(struct tf_state *s,uint32_t input)
  if(!s->sample.stall&&s->sample.frame>=0&&s->common.buffered>=0)return route(s,s->common.buffered);
  if(c->velocity[1]>=0)return 0;
  if(c->wall_takeoff){notify(s,TF_COMMON_WALL,c);return 0;}
- if(c->height>c->floor)return 0;
+ if(!reached&&c->height>c->floor)return 0;
  if(c->height<c->floor){
   struct tf_common_move clamp={0,c->floor-c->height,0,TF_ROOT_SOURCE_PHYSICS};
   c->height=c->floor;notify(s,TF_COMMON_MOVE,&clamp);
   if(s->generation!=gen||!s->enabled||s->group!=0||s->action!=9)return 1;
  }
- s->air=0;s->launch_pending=0;return tf_start(s,37);
+ s->air=0;s->launch_pending=0;
+ if(tf_start(s,37))return 1;
+ tf_physics_safe_abort(s);return 1;
 }
 int tf_common_pass(struct tf_state *s,uint32_t input,unsigned guard)
 {

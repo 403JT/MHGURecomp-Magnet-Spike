@@ -256,6 +256,15 @@ def main(argv=None):
             ('L2_LIVE2_BOX_SORT_TYPE25', 0x1422ec),
         ])
         # L2-LIVE2 END
+        # L2-UI1 BEGIN: Tonfa equipment info panel stats/sharpness/defense (D97/D110/D111).
+        hooks.extend([
+            ('UI1_PANEL_PAGE_COUNT', 0x57edac),
+            ('UI1_PANEL_PAGE_BUILD', 0x57ee34),
+            ('UI1_PAGE5_TYPE_LABEL', 0x58000c),
+            ('UI1_HEADER_LEVEL_BADGE', 0x585888),
+            ('UI1_WEAPON_DEFENSE', 0xdbe74),
+        ])
+        # L2-UI1 END
         hooks.append(('ms_local_quick_message',0x65f920))
         hooks.append(('ms_local_attack_live',0x169328))
         # W7a accepted raw dispatcher; one kind-agnostic native site.
@@ -310,6 +319,10 @@ def main(argv=None):
     # L2-LIVE2 BEGIN
     sources.append(MOD / 'l2_live2.c')
     # L2-LIVE2 END
+    # L2-UI1 BEGIN
+    if args.target == 'recomp':
+        sources.append(MOD / 'l2_ui1.c')
+    # L2-UI1 END
     sources.append(MOD / 'tf_icon.c')
     sources.append(MOD / 'tf_resources.c')
     # L2-F1M: immutable appearance table, shared across modes.
