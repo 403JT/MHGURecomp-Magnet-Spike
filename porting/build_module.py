@@ -16,6 +16,7 @@ from prepare_frontier import CONVERTER, HERE, ROOT
 from prepare_frontier import sha
 from audit_inputs import audit
 import hook_codegen
+import forge_codegen
 
 OUT = HERE / "output"
 MOD = HERE / "module"
@@ -67,6 +68,51 @@ def target_settings(target):
     return out, defines
 
 
+def literal_patches(build, img):
+    """(literal, user, module table symbol, delta, old literal) for each pc-relative literal of main that is moved to
+    one of the module's tables: the user then addresses table + delta"""
+    # L2-E-A BEGIN: relocated forge + icon tables (replaces MS_LIT_PATCHES targets).
+    l2e_lit = [
+        (0x6F2DA8, 0x6F2CEC, 'l2e_forge_order'),
+        (0x6F2B1C, 0x6F2A94, 'l2e_forge_label'),
+        (0x6F29AC, 0x6F1D2C, 'l2e_forge_label'),
+        (0x5933F8, 0x5930B8, 'l2e_shop_icons'),
+        (0x560C6C, 0x560C60, 'l2e_icon_a'),
+        (0x560CA0, 0x560C94, 'l2e_icon_a'),
+        (0x6EB9E4, 0x6EB714, 'l2e_icon_b'),
+        (0x6F89F0, 0x6F875C, 'l2e_icon_c'),
+        (0x6FE434, 0x6FE3D4, 'l2e_icon_c'),
+        (0x7014E4, 0x7005FC, 'l2e_icon_c'),
+        (0x701810, 0x701798, 'l2e_icon_c'),
+        (0x702D80, 0x7029E4, 'l2e_icon_c'),
+        (0x70B3E0, 0x70AED8, 'l2e_icon_c'),
+    ]
+    l2e_native = {
+        'l2e_forge_order': build.MS_TABLES['ms_forge_order'],
+        'l2e_forge_label': build.MS_TABLES['ms_forge_label'],
+        'l2e_shop_icons': build.MS_TABLES['ms_shop_icons'],
+        'l2e_icon_a': 0x162e7dc,
+        'l2e_icon_b': 0x164ff08,
+        'l2e_icon_c': 0x165000c,
+    }
+    out = []
+    for lit, use, name in l2e_lit:
+        old = struct.unpack_from('<I', img, lit)[0]
+        delta = (use + 8 + old - l2e_native[name]) & 0xffffffff
+        if delta > 0x10:
+            raise RuntimeError(f'Unexpected original table reference at {lit:x} ({name})')
+        out.append((lit, use, name, delta, old))
+    # L2-E-A END
+    # L2-LIVE2 BEGIN: 37-entry forge list-header table literal relocation (0x58c3e4).
+    hdr_lit, hdr_use, hdr_native = 0x58c3e4, 0x58b9bc, 0x16306e0
+    hdr_old = struct.unpack_from('<I', img, hdr_lit)[0]
+    if hdr_old != 0x010a4d1c or ((hdr_use + 8 + hdr_old) & 0xffffffff) != hdr_native:
+        raise RuntimeError(f'Unexpected original header table literal at {hdr_lit:x}')
+    out.append((hdr_lit, hdr_use, 'l2_live2_header_table', 0, hdr_old))
+    # L2-LIVE2 END
+    return out
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--target', choices=('recomp', 'ryujinx'), default='recomp')
@@ -98,6 +144,9 @@ def main(argv=None):
     parser.add_argument('--release', action='store_true',
                         help='Full Magnet Spike + Tonfa release build (124 families, production Ryuki, no dev logs)')
     # L2-REL END
+    parser.add_argument('--forge', action='store_true',
+                        help='The module as a Forge plugin (romfs/nativeNX/plugins) in place of exefs/subsdk1; '
+                             'its own output folder (forge_codegen.py)')
     args = parser.parse_args(argv)
     out, defines = target_settings(args.target)
     modes = (
@@ -171,6 +220,10 @@ def main(argv=None):
         out = OUT / 'release'
         defines.append('WP_TF_RELEASE')
     # L2-REL END
+    if args.forge:
+        if args.target != 'recomp':
+            raise ValueError('The Forge plugin output is built from the Recomp target')
+        out = out.with_name(out.name + '-forge') if out != OUT else OUT / 'forge'
     audit()
     if not (MS / 'gen/ms_data.inc').is_file():
         raise RuntimeError('Run build_assets.py --native-reticle first')
@@ -292,6 +345,11 @@ def main(argv=None):
                   ('tf_head_nonhunter',0x177d0c),('tf_teammate_launch',0x1760b4)])
     # 97ddc is reserved only; never emitted before its whole-path gate passes.
     # W8 END
+    lits = literal_patches(build, img)
+    if args.forge:
+        build.main_ref = forge_codegen.main_ref
+        hook_codegen.FORGE_ORIGINAL, hook_codegen.FORGE_INLINE, forge_anchored = forge_codegen.classify(
+            build, img, hooks, hook_codegen.FORGE_WHOLE)
     trampolines = []
     for name, site in hooks:
         if build.plugin_checked(site,8):
@@ -305,7 +363,9 @@ def main(argv=None):
     includes = ['-I', str(out), '-I', str(OUT), '-I', str(UPMOD),
                 '-I', str(MS / 'module'), '-I', str(MS / 'gen')]
     flags = build.CFLAGS + ['-D' + name for name in defines] + includes
-    sources = [UPMOD / 'crt0.S', UPMOD / 'util.c', MOD / 'local.c', MOD / 'sound.c', MOD / 'pin.c', MOD / 'hitstats.c', MOD / 'worldhits.c', MOD / 'cancel_windows.c', MOD / 'smithy.c', MOD / 'feedback.c', MOD / 'icon_tex.c', MS / 'module/ms_class.c', MS / 'module/ms_act.c', MS / 'module/ms_hud.c']
+    if args.forge:
+        flags += [f'-DFORGE_MAIN_MARK=0x{forge_codegen.MAIN_MARK:x}', f'-DFORGE_MAIN_END=0x{forge_codegen.MAIN_IMAGE_END:x}']
+    sources = [MOD / 'forge_crt0.S' if args.forge else UPMOD / 'crt0.S', UPMOD / 'util.c', MOD / 'local.c', MOD / 'sound.c', MOD / 'pin.c', MOD / 'hitstats.c', MOD / 'worldhits.c', MOD / 'cancel_windows.c', MOD / 'smithy.c', MOD / 'feedback.c', MOD / 'icon_tex.c', MS / 'module/ms_class.c', MS / 'module/ms_act.c', MS / 'module/ms_hud.c']
     sources.append(MOD / 'wp_core.c')
     sources.append(MOD / 'wp_dispatch.c')
     sources.append(MOD / 'wp_equipment.c')
@@ -371,6 +431,16 @@ def main(argv=None):
     if ryuki_delivery:
         sources.append(MOD / 'tf_ryuki_delivery.c')
         sources.append(MOD / 'tf_kaihou_delivery.c')
+    if args.forge:
+        # MHGU Recomp interprets a function once a Forge hook sits inside it: the entry hooks that jump back to
+        # site + 8, the forge transaction's UI helper (0x6fb000, hook_codegen) and every literal's user need one.
+        places = [(name, site, True) for name, site in forge_anchored]
+        places.append(('L2_G1_FORGE_TRANSACTION helper', dict(hooks)['L2_G1_FORGE_TRANSACTION'], True))
+        places += [(f'literal {lit:x}', use, False) for lit, use, _, _, _ in lits]
+        anchors = forge_codegen.find_anchors(build, img, places, hooks)
+        (out / 'forge_tables.S').write_text(forge_codegen.tables_asm(
+            build, img, hooks, hook_codegen.FORGE_ORIGINAL, lits, anchors), encoding='utf-8')
+        sources += [MOD / 'forge_plugin.c', out / 'forge_tables.S']
     objects = []
     for source in sources:
         obj = out / (source.name + '.o')
@@ -386,8 +456,20 @@ def main(argv=None):
             '-z', 'max-page-size=0x1000', '-init=module_init', '--no-undefined', '-o', elf, *objects, win_obj)
         return symbols(elf.read_bytes())
 
+    def link_plugin():
+        """Forge plugin: no hook entry window and no DT_INIT (forge_plugin.c forge_onInit runs module_init)"""
+        run('ld.lld', '-m', 'armelf_linux_eabi', '-shared', '-T', MOD / 'forge_link.ld', '--hash-style=sysv', '-z', 'norelro',
+            '-z', 'max-page-size=0x1000', '-o', elf, *objects)
+        undefined = {line.split()[-1] for line in run('llvm-nm', '-u', elf).splitlines() if line.strip()}
+        if not undefined <= forge_codegen.IMPORTS:
+            raise RuntimeError(f'Imports Forge does not provide: {sorted(undefined - forge_codegen.IMPORTS)}')
+        exported = {line.split()[-1] for line in run('llvm-nm', '-D', '--defined-only', elf).splitlines() if line.strip()}
+        if not {'forge_onLoad', 'forge_onInit'} <= exported:
+            raise RuntimeError('forge_onLoad / forge_onInit are not exported')
+        return symbols(elf.read_bytes())
+
     windows = 1
-    while True:
+    while not args.forge:
         syms = link([], windows)
         win = syms['__hookwin']
         entries, used = [], set()
@@ -400,15 +482,22 @@ def main(argv=None):
         if max(e[0] for e in entries) < windows * build.HOOKWIN_SPAN:
             break
         windows += 1
-    final = link([(off, name) for off, name, _ in entries], windows)
-    for name in ['__hookwin', *[n + '_tramp' for n, _ in hooks]]:
-        if syms[name] != final[name]:
-            raise RuntimeError('Hook layout moved during final link')
+    if args.forge:
+        final, entries = link_plugin(), []
+    else:
+        final = link([(off, name) for off, name, _ in entries], windows)
+        for name in ['__hookwin', *[n + '_tramp' for n, _ in hooks]]:
+            if syms[name] != final[name]:
+                raise RuntimeError('Hook layout moved during final link')
     # L2-REL BEGIN: release uses player-facing Magnet-Spike mod folder.
     moddir = out / ('Magnet-Spike' if args.release else 'magnet-spike-experimental')
     # L2-REL END
     (moddir / 'exefs').mkdir(parents=True, exist_ok=True)
-    (moddir / 'exefs/subsdk1').write_bytes(build.nso.elf2nso(elf.read_bytes()))
+    if args.forge:
+        (moddir / 'romfs/nativeNX/plugins').mkdir(parents=True, exist_ok=True)
+        (moddir / 'romfs/nativeNX/plugins' / forge_codegen.NRO_NAME).write_bytes(forge_codegen.elf2nro(elf.read_bytes()))
+    else:
+        (moddir / 'exefs/subsdk1').write_bytes(build.nso.elf2nso(elf.read_bytes()))
     records, touched = [], set()
 
     def record(site, data):
@@ -424,62 +513,13 @@ def main(argv=None):
         if delta % build.HOOKWIN_SPAN or not 0 < delta // build.HOOKWIN_SPAN < 256:
             raise RuntimeError(f'Unencodable hook {name}')
         record(site, struct.pack('<I', 0xe28ff700 | delta // build.HOOKWIN_SPAN))
-    # L2-E-A BEGIN: relocated forge + icon tables (replaces MS_LIT_PATCHES targets).
-    l2e_tables = {
-        **build.MS_TABLES,
-        'l2e_forge_order': None,
-        'l2e_forge_label': None,
-        'l2e_shop_icons': None,
-        'l2e_icon_a': None,
-        'l2e_icon_b': None,
-        'l2e_icon_c': None,
-    }
-    for key in ('l2e_forge_order', 'l2e_forge_label', 'l2e_shop_icons', 'l2e_icon_a', 'l2e_icon_b', 'l2e_icon_c'):
-        if key not in final:
-            raise RuntimeError(f'Missing L2-E symbol {key}')
-        l2e_tables[key] = build.MAIN_GAP + final[key]
-    l2e_lit = [
-        (0x6F2DA8, 0x6F2CEC, 'l2e_forge_order'),
-        (0x6F2B1C, 0x6F2A94, 'l2e_forge_label'),
-        (0x6F29AC, 0x6F1D2C, 'l2e_forge_label'),
-        (0x5933F8, 0x5930B8, 'l2e_shop_icons'),
-        (0x560C6C, 0x560C60, 'l2e_icon_a'),
-        (0x560CA0, 0x560C94, 'l2e_icon_a'),
-        (0x6EB9E4, 0x6EB714, 'l2e_icon_b'),
-        (0x6F89F0, 0x6F875C, 'l2e_icon_c'),
-        (0x6FE434, 0x6FE3D4, 'l2e_icon_c'),
-        (0x7014E4, 0x7005FC, 'l2e_icon_c'),
-        (0x701810, 0x701798, 'l2e_icon_c'),
-        (0x702D80, 0x7029E4, 'l2e_icon_c'),
-        (0x70B3E0, 0x70AED8, 'l2e_icon_c'),
-    ]
-    l2e_native = {
-        'l2e_forge_order': build.MS_TABLES['ms_forge_order'],
-        'l2e_forge_label': build.MS_TABLES['ms_forge_label'],
-        'l2e_shop_icons': build.MS_TABLES['ms_shop_icons'],
-        'l2e_icon_a': 0x162e7dc,
-        'l2e_icon_b': 0x164ff08,
-        'l2e_icon_c': 0x165000c,
-    }
-    for lit, use, name in l2e_lit:
-        old = struct.unpack_from('<I', img, lit)[0]
-        native = l2e_native[name]
-        delta = (use + 8 + old - native) & 0xffffffff
-        if delta > 0x10:
-            raise RuntimeError(f'Unexpected original table reference at {lit:x} ({name})')
-        new = (l2e_tables[name] + delta - (use + 8)) & 0xffffffff
-        record(lit, struct.pack('<I', new))
-    # L2-E-A END
-    # L2-LIVE2 BEGIN: 37-entry forge list-header table literal relocation (0x58c3e4).
-    if 'l2_live2_header_table' not in final:
-        raise RuntimeError('Missing L2-LIVE2 symbol l2_live2_header_table')
-    hdr_lit, hdr_use, hdr_native = 0x58c3e4, 0x58b9bc, 0x16306e0
-    hdr_old = struct.unpack_from('<I', img, hdr_lit)[0]
-    if hdr_old != 0x010a4d1c or ((hdr_use + 8 + hdr_old) & 0xffffffff) != hdr_native:
-        raise RuntimeError(f'Unexpected original header table literal at {hdr_lit:x}')
-    hdr_new = (build.MAIN_GAP + final['l2_live2_header_table'] - (hdr_use + 8)) & 0xffffffff
-    record(hdr_lit, struct.pack('<I', hdr_new))
-    # L2-LIVE2 END
+    # The literals that address the module's tables (literal_patches): relocated here for subsdk1. The Forge plugin
+    # writes them itself (module/forge_plugin.c), as its base is only known at run time.
+    for lit, use, name, delta, old in lits:
+        if name not in final:
+            raise RuntimeError(f'Missing table symbol {name}')
+        if not args.forge:
+            record(lit, struct.pack('<I', (build.MAIN_GAP + final[name] + delta - (use + 8)) & 0xffffffff))
     # Weapon icon cells are painted dynamically into HD_cmn_icon_GSM_NOMIP by
     # ms_local_icon_tex (icon_tex.c) for all languages and resolutions.
     for site, old, new in build.ms_patches(img):

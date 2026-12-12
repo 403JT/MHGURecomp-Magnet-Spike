@@ -87,3 +87,13 @@ release-manifest.json attached to the release for every source and payload hash.
 `porting/audio-upscale/` contains the isolated Beta 3 weapon audio restoration and HQ DSP-ADPCM pipeline (`dsp_encode_hq.c`, `upscale_and_build.py`, `package_and_verify.py`, `package_beta3.py`). It reads local Frontier `we13.snd` / `wk400.snd` and the beta.2 archives read-only, replaces only the 40 Frontier Magnet Spike waves in `001.arc`, `mat_b.arc`, `mat_i.arc`, and `w05.arc`, and keeps `exefs/subsdk1`, the `.ips` patch, and all other RomFS assets byte-identical to beta.2.
 
 `porting/test_marker_carrier.py` (with `tests/marker_carrier_harness.c`), `porting/test_icon_tex.py` (with `tests/icon_tex_harness.c`), and `porting/test_gun_efl.py` are the compiled/archive regressions for Issues #4 and #5. `porting/module/icon_tex.c` provides the runtime `ms_local_icon_tex` hook (`0xb518a0`) that replaces `resident_eng.arc`. `porting/issues-4-5-fix/` holds the isolated build, verification, and packaging scripts for `v0.1.0-beta.4`.
+
+## Forge plugin output
+
+`build_module.py --release --forge` writes the module as a Forge plugin,
+`romfs/nativeNX/plugins/magnet_spike.nro`, into `porting/output/release-forge`.
+That mod folder has no `exefs/subsdk1`, and its IPS holds only the word patches, so
+it can load beside another mod that ships a `subsdk1` (MHGU Definitive Edition).
+The hooks go through Forge's `forge_hook_create`, where a second hook on one function
+is chained. `porting/forge_codegen.py` and `porting/module/forge_plugin.c` describe
+how. The normal build is unchanged by it. The RomFS files are the same for both.
